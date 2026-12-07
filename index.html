@@ -1,0 +1,1238 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Гостиница"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#1B2633"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/png" href="icon-192.png"><title>Учёт гостиницы</title><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap">
+<style>
+/* Layout: a front-desk board. Header, five tabs (bottom bar on phones, top bar on wide screens),
+   a grid of room cards tinted by status. Neutral slate UI; only the four status colors carry hue. */
+:root{
+  --bg:#F2F4F7; --surface:#FFFFFF; --surface2:#F6F7F9; --ink:#141B24; --ink2:#566271; --line:#DCE1E8;
+  --btn:#1B2633; --btn-ink:#FFFFFF; --focus:#2F6FDB; --warn:#B4231F;
+  --free:#17874D; --free-bg:#E3F4EA; --free-line:#B5DEC6;
+  --occ:#C23030; --occ-bg:#FBE6E6; --occ-line:#F0BABA;
+  --book:#8F6200; --book-bg:#FFF1C9; --book-line:#EDD283;
+  --clean:#2A62C4; --clean-bg:#E3ECFB; --clean-line:#B7CBF0;
+  --past:#8A93A0; --past-bg:#E9ECF0;
+  --shadow:0 1px 2px rgba(20,27,36,.06),0 6px 18px rgba(20,27,36,.07);
+  --f-body:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --f-head:'Manrope','Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --gl:max(16px,env(safe-area-inset-left,0px)); --gr:max(16px,env(safe-area-inset-right,0px));
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1319; --surface:#171E27; --surface2:#1D2631; --ink:#E8EDF3; --ink2:#9AA7B6; --line:#2A3542;
+  --btn:#E8EDF3; --btn-ink:#0E1319; --focus:#8FB6FF; --warn:#FF8F8A;
+  --free:#5CD08C; --free-bg:#12301F; --free-line:#1F4A30;
+  --occ:#FF8E8E; --occ-bg:#3A1A1D; --occ-line:#5E2A2E;
+  --book:#F2C14E; --book-bg:#3A2F10; --book-line:#5E4B18;
+  --clean:#8FB6FF; --clean-bg:#16294A; --clean-line:#24406F;
+  --past:#6F7B89; --past-bg:#232C37;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.35);
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1319; --surface:#171E27; --surface2:#1D2631; --ink:#E8EDF3; --ink2:#9AA7B6; --line:#2A3542;
+  --btn:#E8EDF3; --btn-ink:#0E1319; --focus:#8FB6FF; --warn:#FF8F8A;
+  --free:#5CD08C; --free-bg:#12301F; --free-line:#1F4A30;
+  --occ:#FF8E8E; --occ-bg:#3A1A1D; --occ-line:#5E2A2E;
+  --book:#F2C14E; --book-bg:#3A2F10; --book-line:#5E4B18;
+  --clean:#8FB6FF; --clean-bg:#16294A; --clean-line:#24406F;
+  --past:#6F7B89; --past-bg:#232C37;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.35);
+  color-scheme:dark}
+
+*{box-sizing:border-box}
+html.lock{overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 var(--f-body);padding-left:var(--gl);padding-right:var(--gr);padding-block:0;-webkit-text-size-adjust:100%}
+h1,h2,h3,h4,p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+svg{display:block}
+.wrap{max-width:1100px;margin:0 auto;padding-block:16px}
+.muted{color:var(--ink2)}
+.neg{color:var(--warn)} .pos{color:var(--free)}
+[hidden]{display:none!important}
+
+/* header */
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.top h1{font:800 22px/1.2 var(--f-head);letter-spacing:-.01em}
+.top p{color:var(--ink2);font-size:14px}
+.top-r{display:flex;align-items:center;gap:8px}
+.sync{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:500;color:var(--ink2);padding:7px 11px;border:1px solid var(--line);border-radius:999px;background:var(--surface);white-space:nowrap}
+.sync i{width:8px;height:8px;border-radius:50%;background:var(--free)}
+.sync.wait i{background:var(--book)} .sync.off i{background:var(--occ)}
+.icon-btn{width:46px;height:46px;display:grid;place-items:center;border:1px solid var(--line);background:var(--surface);border-radius:12px;flex:none}
+.icon-btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.banner{margin-bottom:12px;padding:12px 14px;border-radius:12px;background:var(--book-bg);border:1px solid var(--book-line);color:var(--ink);font-size:15px}
+
+/* tabs */
+.tabs{display:flex;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:6px;margin-bottom:16px}
+.tabs button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;border:0;border-radius:11px;background:transparent;color:var(--ink2);font:600 12px var(--f-body)}
+.tabs button svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs button[aria-current="true"]{background:var(--btn);color:var(--btn-ink)}
+@media (max-width:859px){
+  .tabs{position:fixed;left:0;right:0;bottom:0;margin:0;z-index:20;border-radius:18px 18px 0 0;border-width:1px 0 0;padding:8px var(--gr) calc(8px + env(safe-area-inset-bottom,0px)) var(--gl);box-shadow:0 -6px 20px rgba(0,0,0,.08)}
+  .wrap{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+}
+@media (min-width:860px){.tabs button{flex-direction:row;justify-content:center;gap:9px;font-size:15px;padding:12px}}
+
+/* buttons & forms */
+.btn{min-height:52px;padding:12px 18px;border-radius:13px;border:1.5px solid var(--line);background:var(--surface);font-weight:600;font-size:16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+.btn.primary{background:var(--btn);color:var(--btn-ink);border-color:var(--btn)}
+.btn.danger{border-color:var(--occ);color:var(--occ)}
+.btn.danger-fill{background:var(--occ);border-color:var(--occ);color:#fff}
+.btn.sm{min-height:40px;padding:8px 14px;font-size:14px;border-radius:10px}
+.btn:disabled{opacity:.55;cursor:default}
+.btn-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.btn-row .btn{flex:1 1 150px}
+.link{background:none;border:0;padding:0;color:var(--focus);font-weight:600;font-size:14px;text-decoration:underline}
+.field{display:flex;flex-direction:column;gap:6px;margin-top:14px;min-width:0}
+.field label,.lbl{font-size:14px;font-weight:600;color:var(--ink2)}
+.opt{font-weight:400;opacity:.8}
+.field input,.field select,.field textarea,.search input{width:100%;min-width:0;min-height:52px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);font-size:16px}
+.field textarea{min-height:90px;resize:vertical}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1 1 0;min-width:0;min-height:46px;padding:8px 10px;border-radius:11px;border:1.5px solid var(--line);background:var(--surface);font-weight:600;font-size:15px}
+.seg button.on,.seg button[aria-pressed="true"]{background:var(--btn);color:var(--btn-ink);border-color:var(--btn)}
+.err{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--occ-bg);border:1px solid var(--occ-line);color:var(--occ);font-weight:600;font-size:15px}
+.kv-line{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:14px;font-size:15px}
+.kv-line.big{font-size:18px;padding-top:12px;border-top:1px solid var(--line)}
+.kv-line b{font-variant-numeric:tabular-nums}
+.check{display:flex;gap:12px;align-items:flex-start;margin-top:14px;font-size:15px}
+.check input{width:24px;height:24px;margin:1px 0 0;flex:none}
+
+/* rooms */
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:8px 13px;border-radius:999px;font-size:14px;font-weight:600;background:var(--st-bg);border:1px solid var(--st-line);color:var(--ink)}
+.chip i,.pill i{width:10px;height:10px;border-radius:50%;background:var(--st);flex:none}
+.chip b{font-variant-numeric:tabular-nums}
+.s-free{--st:var(--free);--st-bg:var(--free-bg);--st-line:var(--free-line)}
+.s-occ{--st:var(--occ);--st-bg:var(--occ-bg);--st-line:var(--occ-line)}
+.s-book{--st:var(--book);--st-bg:var(--book-bg);--st-line:var(--book-line)}
+.s-clean{--st:var(--clean);--st-bg:var(--clean-bg);--st-line:var(--clean-line)}
+.s-past{--st:var(--past);--st-bg:var(--past-bg);--st-line:var(--line)}
+.pill{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:var(--ink);padding:5px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--st-line);white-space:nowrap}
+.rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px}
+.room{text-align:left;display:flex;flex-direction:column;gap:6px;padding:14px;min-height:140px;border-radius:16px;border:1.5px solid var(--st-line);background:var(--st-bg);min-width:0}
+.room .r-top{display:flex;justify-content:space-between;align-items:flex-start;gap:6px}
+.room .num{font:800 34px/1 var(--f-head);letter-spacing:-.02em}
+.room .who{font-weight:700;font-size:16px;overflow-wrap:anywhere}
+.room .sub{font-size:14px;color:var(--ink2)}
+.room .sub.alert{color:var(--warn);font-weight:700}
+.room .debt{font-size:14px;font-weight:700;color:var(--warn);font-variant-numeric:tabular-nums}
+.room .ok{font-size:14px;font-weight:600;color:var(--free)}
+.room .r-in{margin-top:auto;display:flex;flex-direction:column;gap:2px}
+.tbox{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:6px 14px;margin-bottom:14px}
+.tbox h3{font:700 14px var(--f-head);color:var(--ink2);padding:10px 0 4px;text-transform:uppercase;letter-spacing:.05em}
+.tbox .li{padding:11px 0}
+.tag{font-size:12px;font-weight:700;padding:3px 8px;border-radius:7px;background:var(--st-bg);color:var(--ink);border:1px solid var(--st-line);white-space:nowrap}
+
+/* lists / cards */
+.sec{font:800 18px var(--f-head);margin:22px 0 10px}
+.sec:first-child{margin-top:4px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:6px 14px}
+.li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);width:100%;text-align:left;background:none;border-left:0;border-right:0;border-top:0;min-width:0}
+.li:last-child{border-bottom:0}
+.li>div{min-width:0}
+.li .t{font-weight:600;overflow-wrap:anywhere}
+.li .s{font-size:14px;color:var(--ink2);overflow-wrap:anywhere}
+.li .a{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.li.void .t,.li.void .a{text-decoration:line-through;color:var(--ink2)}
+.empty{padding:22px 8px;text-align:center;color:var(--ink2);font-size:15px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:15px;margin:10px 0}
+.kv dt{color:var(--ink2)} .kv dd{margin:0;text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.note-box{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--surface2);font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* finance */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0}
+.tile .k{font-size:13px;color:var(--ink2);font-weight:600}
+.tile .v{font:800 22px/1.25 var(--f-head);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tile.debt .v{color:var(--warn)}
+.per{display:flex;align-items:center;gap:8px;margin:10px 0}
+.per .lab{flex:1;text-align:center;font-weight:700}
+.mrow{display:grid;grid-template-columns:96px 1fr auto;gap:10px;align-items:center;padding:7px 0;font-size:15px}
+.mrow .bar{height:10px;border-radius:6px;background:var(--surface2);overflow:hidden}
+.mrow .bar i{display:block;height:100%;background:var(--btn);border-radius:6px}
+.mrow b{font-variant-numeric:tabular-nums}
+
+/* calendar */
+.cal-ctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.cal-ctl .lab{font:800 18px var(--f-head);flex:1;text-align:center;min-width:130px}
+.gantt{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.g-in{width:max-content;min-width:100%}
+.g-head,.g-row{display:flex}
+.g-corner,.g-label{width:58px;flex:none;position:sticky;left:0;z-index:3;background:var(--surface);display:flex;align-items:center;justify-content:center;font:800 16px var(--f-head);border-right:1px solid var(--line)}
+.g-days{display:flex}
+.g-d{width:42px;flex:none;height:46px;border:0;border-left:1px solid var(--line);background:transparent;font-weight:700;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.g-d small{font-size:11px;font-weight:500;color:var(--ink2);text-transform:uppercase}
+.g-d.we{background:var(--surface2)}
+.g-d.today{box-shadow:inset 0 -3px 0 var(--btn)}
+.g-d.sel{background:var(--btn);color:var(--btn-ink)} .g-d.sel small{color:inherit;opacity:.8}
+.g-row{border-top:1px solid var(--line)}
+.g-label{height:46px}
+.g-track{position:relative;height:46px;flex:none;cursor:pointer;background-image:linear-gradient(to right,var(--line) 1px,transparent 1px);background-size:42px 100%}
+.g-col{position:absolute;top:0;bottom:0;pointer-events:none}
+.g-col.today{background:color-mix(in srgb,var(--btn) 7%,transparent)}
+.g-col.sel{background:color-mix(in srgb,var(--focus) 16%,transparent)}
+.g-bar{position:absolute;top:6px;height:34px;border-radius:9px;padding:0 8px;display:flex;align-items:center;font-size:13px;font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;background:var(--st-bg);border:1.5px solid var(--st);color:var(--ink);z-index:1;text-align:left}
+.dayrow{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left}
+.dayrow:last-child{border-bottom:0}
+.dayrow .n{font:800 20px var(--f-head);width:34px;flex:none;text-align:center}
+.dayrow .d{flex:1;min-width:0;font-size:14px;color:var(--ink2);overflow-wrap:anywhere}
+.dayrow .d b{color:var(--ink)}
+
+/* events */
+.ev{display:flex;gap:12px;align-items:flex-start;padding:13px 0;border-bottom:1px solid var(--line)}
+.ev:last-child{border-bottom:0}
+.ev .cb{width:34px;height:34px;flex:none;border-radius:10px;border:2px solid var(--ink2);background:var(--surface);display:grid;place-items:center;padding:0}
+.ev .cb svg{width:20px;height:20px;fill:none;stroke:var(--btn-ink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.ev.done .cb{background:var(--free);border-color:var(--free)} .ev.done .cb svg{opacity:1}
+.ev .body{flex:1;min-width:0;text-align:left;background:none;border:0;padding:0}
+.ev .t{font-weight:700;overflow-wrap:anywhere}
+.ev.done .t{text-decoration:line-through;color:var(--ink2)}
+.ev .s{font-size:14px;color:var(--ink2)}
+.ev .ds{margin-top:4px;font-size:15px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.dh{font:700 13px var(--f-head);text-transform:uppercase;letter-spacing:.05em;color:var(--ink2);margin:16px 0 4px}
+
+.search{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,170px);gap:10px;margin:12px 0}
+.more{margin-top:12px;width:100%}
+
+/* sheets, dialogs, toasts */
+#layer{position:relative;z-index:50}
+.ov{position:fixed;inset:0;z-index:50;background:rgba(8,12,17,.55);display:flex;align-items:flex-end;justify-content:center;overscroll-behavior:contain}
+.ov.ask{z-index:60;align-items:center;padding:16px var(--gr) 16px var(--gl)}
+.sheet{background:var(--surface);color:var(--ink);width:min(100%,640px);max-height:calc(100% - env(safe-area-inset-top,0px) - 12px);display:flex;flex-direction:column;border-radius:22px 22px 0 0;box-shadow:var(--shadow);outline:none}
+.sheet.small{border-radius:20px;width:min(100%,420px)}
+.sh-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px var(--gr) 8px var(--gl)}
+.sh-head h2{font:800 22px/1.2 var(--f-head);display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+.sh-body{overflow:auto;padding:2px var(--gr) calc(22px + env(safe-area-inset-bottom,0px)) var(--gl);overscroll-behavior:contain}
+.sheet.small .sh-body{padding:22px 20px 20px}
+.sheet.small h2{font:800 20px var(--f-head);margin-bottom:8px}
+@media (min-width:700px){.ov{align-items:center}.sheet{border-radius:22px;max-height:90%}}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));max-width:min(92vw,480px);padding:12px 18px;border-radius:12px;background:var(--btn);color:var(--btn-ink);font-weight:600;font-size:15px;box-shadow:var(--shadow);z-index:70;text-align:center}
+.toast.bad{background:var(--occ);color:#fff}
+@media (min-width:860px){.toast{bottom:28px}}
+.rooms-set{display:grid;gap:8px;margin-top:8px}
+.rs{display:grid;grid-template-columns:90px minmax(0,1fr);gap:8px}
+.rs input{min-height:46px;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);width:100%;min-width:0;font-size:16px}
+@media (prefers-reduced-motion:no-preference){.room,.btn{transition:transform .08s}.room:active,.btn:active{transform:scale(.98)}}
+
+#auth{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto}
+#auth[hidden]{display:none!important}
+#auth .box{width:100%;max-width:380px;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:28px 22px;box-shadow:var(--shadow)}
+#auth h2{margin:0 0 6px;font:800 24px Manrope,-apple-system,sans-serif;color:var(--ink)}
+#auth p.sub{margin:0 0 20px;color:var(--ink2);font-size:15px}
+#auth label{display:block;font-size:14px;font-weight:600;color:var(--ink2);margin:14px 0 6px}
+#auth input{width:100%;box-sizing:border-box;min-height:50px;padding:10px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);font-size:16px;color:var(--ink)}
+#auth input:focus{outline:2px solid var(--focus);outline-offset:1px}
+#auth button{width:100%;margin-top:20px;min-height:52px;border:0;border-radius:12px;background:var(--btn);color:var(--btn-ink);font-size:17px;font-weight:700}
+#auth button:disabled{opacity:.6}
+#auth .aerr{margin:14px 0 0;color:var(--warn);font-size:15px;min-height:20px}
+</style>
+
+<div id="auth" hidden><div class="box">
+<h2>Учёт гостиницы</h2><p class="sub">Войдите, чтобы открыть данные гостиницы</p>
+<form id="auth-form" novalidate>
+<label for="a-mail">Почта</label><input id="a-mail" type="email" autocomplete="username" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false">
+<label for="a-pass">Пароль</label><input id="a-pass" type="password" autocomplete="current-password">
+<p class="aerr" id="a-err" role="alert"></p>
+<button type="submit" id="a-btn">Войти</button>
+</form></div></div>
+
+<div class="wrap">
+  <header class="top">
+    <div><h1 id="hname">Гостиница</h1><p id="hdate"></p></div>
+    <div class="top-r"><span class="sync wait" id="sync"><i></i><span>Подключение…</span></span>
+      <button class="icon-btn" data-act="settings" aria-label="Настройки и резервная копия"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4.9a7.5 7.5 0 0 0-1.7-1L15 3.3h-4l-.3 2.6a7.5 7.5 0 0 0-1.7 1l-2.4-.9-2 3.4 2 1.6a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-.9a7.5 7.5 0 0 0 1.7 1l.3 2.6h4l.3-2.6a7.5 7.5 0 0 0 1.7-1l2.4.9 2-3.4z"/></svg></button></div>
+  </header>
+  <div id="banner"></div>
+  <nav class="tabs" id="tabs" aria-label="Разделы"></nav>
+  <main id="view"></main>
+</div>
+<div id="layer"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+window.FIREBASE_CONFIG={apiKey:"AIzaSyCkvUA8grF1XtU2cD1XASGWnwP-eMyCK1Y",authDomain:"gostinitsa-25963.firebaseapp.com",projectId:"gostinitsa-25963",storageBucket:"gostinitsa-25963.firebasestorage.app",messagingSenderId:"1023992033943",appId:"1:1023992033943:web:dee8d55ce10fdd0a8defd2"};
+</script>
+<script>
+(function(){
+'use strict';
+/* ================= helpers ================= */
+const $=(s,r)=>(r||document).querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+const parseYmd=s=>{const p=s.split('-').map(Number);return new Date(p[0],p[1]-1,p[2])};
+const utc=s=>{const p=s.split('-').map(Number);return Date.UTC(p[0],p[1]-1,p[2])};
+const diffDays=(a,b)=>Math.round((utc(b)-utc(a))/864e5);
+const addDays=(s,n)=>{const d=parseYmd(s);d.setDate(d.getDate()+n);return ymd(d)};
+const dt=(d,t)=>{const p=d.split('-').map(Number),q=(t||'00:00').split(':').map(Number);return new Date(p[0],p[1]-1,p[2],q[0]||0,q[1]||0)};
+const nightsBetween=(a,b)=>Math.max(1,diffDays(a,b));
+const num=v=>{const n=parseFloat(String(v==null?'':v).replace(',','.').replace(/\s/g,''));return isFinite(n)?n:0};
+const money=n=>new Intl.NumberFormat('ru-RU').format(Math.round(+n||0))+' ₽';
+const MS=['янв.','февр.','мар.','апр.','мая','июн.','июл.','авг.','сент.','окт.','нояб.','дек.'];
+const MG=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const MN=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const WD=['вс','пн','вт','ср','чт','пт','сб'];
+const WDL=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
+const fd=s=>{const d=parseYmd(s);return d.getDate()+' '+MS[d.getMonth()]};
+const fdy=s=>{const d=parseYmd(s);return fd(s)+(d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():'')};
+const fdw=s=>WD[parseYmd(s).getDay()]+', '+fd(s);
+const fdt=iso=>{const d=new Date(iso);return fdy(ymd(d))+', '+hm(d)};
+const relDay=s=>{const t=ymd(new Date());if(s===t)return 'Сегодня';if(s===addDays(t,1))return 'Завтра';if(s===addDays(t,-1))return 'Вчера';return fdw(s)};
+const METHODS={cash:'Наличные',card:'Карта',transfer:'Перевод',other:'Другое'};
+const methodName=p=>p.method==='other'&&p.methodNote?p.methodNote:(METHODS[p.method]||'Другое');
+const ST={
+  free:{cls:'s-free',name:'Свободен',plural:'Свободно'},
+  occ:{cls:'s-occ',name:'Занят',plural:'Занято'},
+  book:{cls:'s-book',name:'Забронирован',plural:'Брони'},
+  clean:{cls:'s-clean',name:'Нужна уборка',plural:'Уборка'}
+};
+const IC={
+  rooms:'<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg>',
+  cal:'<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
+  fin:'<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2.2"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 12h.01M17.5 12h.01"/></svg>',
+  notes:'<svg viewBox="0 0 24 24"><path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14 3.5V8h5M9.5 13h6M9.5 17h6"/></svg>',
+  hist:'<svg viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.7-6.2"/><path d="M3.5 4v4.5H8"/><path d="M12 8v4.2l2.8 1.8"/></svg>',
+  x:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  chev:'<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
+  chevL:'<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>',
+  ok:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+};
+
+/* ================= state ================= */
+const defSettings=()=>({hotelName:'Моя гостиница',inTime:'14:00',outTime:'12:00',rooms:Array.from({length:11},(_,i)=>({id:'r'+(i+1),label:String(i+1),price:0}))});
+function mergeSettings(o){
+  const d=defSettings();const s=Object.assign({},d,o||{});
+  const have={};(Array.isArray(s.rooms)?s.rooms:[]).forEach(r=>{if(r&&r.id)have[r.id]=r});
+  s.rooms=d.rooms.map(r=>Object.assign({},r,have[r.id]||{}));
+  return s;
+}
+const today0=ymd(new Date());
+const S={settings:defSettings(),stays:{},payments:{},events:{},roomState:{},
+  tab:'rooms',calDate:today0,calMonth:today0.slice(0,7),
+  finPeriod:'day',finAnchor:today0,
+  evSeg:'open',hseg:'stays',hq:'',hd:'',hlimit:60,
+  noDb:false,readOnly:false,dbError:'',slow:false};
+const X={paid:{},byRoom:{}};
+const fresh={stays:false,payments:false,events:false,roomState:false,settings:false};
+const pending={};
+let db=null,userNS=null,dl=null,FORM=null,viewDirty=false;
+const SH=[];
+const SID='s'+Math.random().toString(36).slice(2,10);
+
+const rooms=()=>S.settings.rooms;
+const roomLabel=id=>{const r=rooms().find(x=>x.id===id);return r?r.label:String(id)};
+const staysArr=()=>Object.values(S.stays);
+const startDT=s=>dt(s.inDate,s.inTime);
+const endDT=s=>dt(s.outDate,s.outTime);
+const paid=s=>X.paid[s.id]||0;
+const bal=s=>(+s.total||0)-paid(s);
+const livePays=()=>Object.values(S.payments).filter(p=>!p.void);
+const payDate=p=>ymd(new Date(p.at));
+const sum=a=>a.reduce((x,p)=>x+(+p.amount||0),0);
+function reindex(){
+  X.paid={};
+  Object.values(S.payments).forEach(p=>{if(!p.void)X.paid[p.stayId]=(X.paid[p.stayId]||0)+(+p.amount||0)});
+  X.byRoom={};
+  staysArr().forEach(s=>{(X.byRoom[s.room]=X.byRoom[s.room]||[]).push(s)});
+}
+function defaultRate(rid){
+  const r=rooms().find(x=>x.id===rid);
+  if(r&&r.price>0)return r.price;
+  const l=(X.byRoom[rid]||[]).filter(s=>s.rate>0).sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''))[0];
+  return l?l.rate:0;
+}
+function roomInfo(rid){
+  const list=(X.byRoom[rid]||[]).filter(s=>s.status!=='cancelled');
+  const cur=list.find(s=>s.status==='in');
+  const booked=list.filter(s=>s.status==='booked').sort((a,b)=>startDT(a)-startDT(b));
+  const dirty=!!(S.roomState[rid]&&S.roomState[rid].dirty);
+  const st=cur?'occ':dirty?'clean':booked.length?'book':'free';
+  return {st,cur,next:booked[0],booked,dirty};
+}
+/* overlap of two stays on the same room: [in, out) as date+time. Same-day turnover is allowed. */
+function conflicts(room,inDate,inTime,outDate,outTime,excludeId,list){
+  const a0=dt(inDate,inTime).getTime(),a1=dt(outDate,outTime).getTime();
+  return (list||staysArr()).filter(s=>s.room===room&&s.id!==excludeId&&s.status!=='cancelled').filter(s=>{
+    const b0=startDT(s).getTime(),b1=endDT(s).getTime();return a0<b1&&b0<a1});
+}
+const describeStay=s=>(s.guest||'гость')+', '+fd(s.inDate)+' – '+fd(s.outDate).replace(/\.$/,'');
+function dayInfo(rid,D){
+  const list=(X.byRoom[rid]||[]).filter(s=>s.status!=='cancelled');
+  return {stay:list.find(s=>s.inDate<=D&&D<s.outDate),arrive:list.find(s=>s.inDate===D),depart:list.find(s=>s.outDate===D)};
+}
+
+/* ================= data layer ================= */
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function wr(fn){try{return await fn()}catch(e){if(e&&e.code==='unavailable'){await sleep(400+Math.random()*400);return await fn()}throw e}}
+function newId(coll){return db?db.collection(coll).doc().id:'l'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function localWrite(coll,id,data,merge){
+  if(coll==='settings')S.settings=mergeSettings(Object.assign({},S.settings,data));
+  else{const m=S[coll];m[id]=merge?Object.assign({},m[id],data):Object.assign({id:id},data)}
+  afterData();
+}
+async function dbSet(coll,id,data){if(!db){localWrite(coll,id,data,false);return}await wr(()=>db.collection(coll).doc(id).set(data))}
+async function dbUpd(coll,id,data){if(!db){localWrite(coll,id,data,true);return}await wr(()=>db.collection(coll).doc(id).update(data))}
+async function withRoomLock(room,fn){
+  if(!db)return fn();
+  let got={acquired:true};
+  for(let i=0;i<4;i++){
+    try{got=await db.doc('locks/'+room).acquire({holder:SID,ttlMs:3000})}catch(e){got={acquired:true}}
+    if(got.acquired)break;
+    await sleep(1200);
+  }
+  if(!got.acquired)throw {busy:true};
+  return fn();
+}
+async function freshStays(room){
+  if(!db)return staysArr().filter(s=>s.room===room);
+  const q=await db.collection('stays').where('room','==',room).get();
+  return q.docs.map(d=>Object.assign({id:d.id},d.data()));
+}
+function dbErrText(e){
+  const c=e&&e.code;
+  if(c==='permission-denied')return 'Нет доступа. Попросите владельца добавить вашу почту в список разрешённых.';
+  if(c==='quota_exceeded')return 'База данных заполнена. Скачайте резервную копию и свяжитесь с поддержкой.';
+  if(c==='invalid_argument'||c==='not_granted')return 'Нет прав на изменение данных. Владелец должен дать доступ «Участник» или «Редактор».';
+  if(c==='resource_exhausted')return 'Слишком много действий подряд. Подождите немного.';
+  if(c==='revoked')return 'Доступ к базе потерян. Обновите страницу.';
+  return 'Не удалось сохранить. Проверьте интернет и повторите.';
+}
+const errText=e=>e&&e.user?e.user:e&&e.busy?'Этот номер сейчас меняют на другом устройстве. Повторите через несколько секунд.':dbErrText(e);
+function toast(msg,bad){
+  const t=document.createElement('div');t.className='toast'+(bad?' bad':'');t.setAttribute('role','status');t.textContent=msg;
+  $('#layer').appendChild(t);setTimeout(()=>t.remove(),bad?5000:2600);
+}
+const allFresh=()=>Object.values(fresh).every(Boolean);
+function applySnap(key,snap){
+  const o={};snap.docs.forEach(d=>{o[d.id]=Object.assign({id:d.id},d.data())});
+  S[key]=o;fresh[key]=!snap.metadata.fromCache;pending[key]=snap.metadata.hasPendingWrites;afterData();
+}
+function afterData(){
+  reindex();renderHeader();renderBanner();render();
+  SH.filter(r=>r.kind==='detail').forEach(paintSheet);
+}
+
+/* ================= rendering shell ================= */
+const TABS=[['rooms','Номера',IC.rooms],['cal','Календарь',IC.cal],['fin','Финансы',IC.fin],['notes','Заметки',IC.notes],['hist','История',IC.hist]];
+function renderTabs(){
+  $('#tabs').innerHTML=TABS.map(t=>`<button data-act="tab" data-t="${t[0]}" aria-current="${S.tab===t[0]}">${t[2]}<span>${t[1]}</span></button>`).join('');
+}
+function renderHeader(){
+  $('#hname').textContent=S.settings.hotelName||'Гостиница';
+  const n=new Date();const w=WDL[n.getDay()];
+  $('#hdate').textContent=w.charAt(0).toUpperCase()+w.slice(1)+', '+n.getDate()+' '+MG[n.getMonth()];
+  const el=$('#sync');let cls='wait',txt='Подключение…';
+  if(S.noDb){cls='off';txt='Не сохраняется'}
+  else if(S.dbError){cls='off';txt='Нет доступа'}
+  else if(allFresh()){cls=Object.values(pending).some(Boolean)?'wait':'';txt=Object.values(pending).some(Boolean)?'Сохраняю…':'Синхронизировано'}
+  else if(S.slow){cls='off';txt='Нет связи'}
+  el.className='sync '+cls;el.lastChild.textContent=txt;
+}
+function renderBanner(){
+  let m='';
+  if(S.noDb)m='Не удалось загрузить облачную базу, поэтому данные не сохраняются. Проверьте интернет и обновите страницу.';
+  else if(S.dbError==='permission-denied')m='Нет доступа к данным. Попросите владельца добавить вашу почту в список разрешённых.';
+  else if(S.dbError==='revoked')m='Доступ к базе потерян. Обновите страницу.';
+  else if(S.readOnly)m='У вас доступ только для просмотра. Чтобы вносить изменения, владелец должен дать вам доступ «Участник» или «Редактор».';
+  else if(S.slow&&!allFresh())m='Нет связи с базой. Показаны сохранённые ранее данные. Изменения отправятся, когда связь появится.';
+  $('#banner').innerHTML=m?`<div class="banner" role="status">${esc(m)}</div>`:'';
+}
+function render(){
+  const a=document.activeElement;
+  if(a&&$('#view').contains(a)&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.type!=='date'){viewDirty=true;return}
+  viewDirty=false;renderTabs();
+  const g=$('.gantt');const sl=g?g.scrollLeft:null;
+  $('#view').innerHTML=VIEWS[S.tab]();
+  const g2=$('.gantt');
+  if(g2){if(sl!=null&&S._keepScroll)g2.scrollLeft=sl;else{const i=diffDays(S.calMonth+'-01',S.calDate);g2.scrollLeft=Math.max(0,(i-2)*42)}S._keepScroll=true}
+}
+
+/* ================= views: rooms ================= */
+function roomCard(r,i){
+  const m=ST[i.st],now=new Date(),td=ymd(now);
+  let who='',sub='',subCls='',extra='';
+  if(i.st==='occ'){
+    const s=i.cur;who=s.guest||'Гость';
+    if(now>endDT(s)){sub='Выезд просрочен';subCls=' alert'}
+    else if(s.outDate===td){sub='Выезд сегодня в '+s.outTime;subCls=' alert'}
+    else sub='до '+fd(s.outDate);
+    const b=bal(s);extra=b>0?`<span class="debt">Долг ${money(b)}</span>`:'<span class="ok">Оплачено</span>';
+  }else if(i.st==='book'){
+    const s=i.next;who=s.guest||'Гость';
+    if(s.inDate<td){sub='Не заселён с '+fd(s.inDate);subCls=' alert'}
+    else if(s.inDate===td)sub='Заезд сегодня в '+s.inTime;
+    else sub='Заезд '+fd(s.inDate)+' · '+s.nights+' сут.';
+    const p=paid(s);extra=p>0?`<span class="sub">Внесено ${money(p)}</span>`:'';
+  }else if(i.st==='clean'){
+    who='Подготовить номер';
+    sub=i.next?'Далее бронь с '+fd(i.next.inDate):'Нужна уборка';
+  }else{who='Готов к заселению'}
+  return `<button class="room ${m.cls}" data-act="room" data-id="${esc(r.id)}" aria-label="Номер ${esc(r.label)}, ${m.name}">
+    <div class="r-top"><span class="num">${esc(r.label)}</span><span class="pill"><i></i>${m.name}</span></div>
+    <div class="r-in"><span class="who">${esc(who)}</span>${sub?`<span class="sub${subCls}">${esc(sub)}</span>`:''}${extra}</div></button>`;
+}
+function todayPanel(){
+  const td=ymd(new Date()),out=[];
+  staysArr().filter(s=>s.status==='booked'&&s.inDate<=td).sort((a,b)=>startDT(a)-startDT(b)).forEach(s=>out.push(`<button class="li" data-act="room" data-id="${esc(s.room)}"><div><div class="t">Заезд · номер ${esc(roomLabel(s.room))}</div><div class="s">${esc(s.guest||'Гость')}${s.inDate<td?' · ожидали '+fd(s.inDate):' · '+s.inTime}</div></div></button>`));
+  staysArr().filter(s=>s.status==='in'&&s.outDate<=td).sort((a,b)=>endDT(a)-endDT(b)).forEach(s=>{const b=bal(s);out.push(`<button class="li" data-act="room" data-id="${esc(s.room)}"><div><div class="t">Выезд · номер ${esc(roomLabel(s.room))}</div><div class="s">${esc(s.guest||'Гость')}${s.outDate<td?' · срок был '+fd(s.outDate):' · до '+s.outTime}${b>0?' · долг '+money(b):''}</div></div></button>`)});
+  Object.values(S.events).filter(e=>!e.done&&e.date<=td).sort((a,b)=>a.date.localeCompare(b.date)).forEach(e=>out.push(`<button class="li" data-act="event" data-id="${esc(e.id)}"><div><div class="t">${esc(e.title)}</div><div class="s">${e.date<td?'Не отмечено · '+fd(e.date):'Событие на сегодня'}</div></div></button>`));
+  return out.length?`<section class="tbox" aria-label="Сегодня"><h3>Сегодня</h3>${out.join('')}</section>`:'';
+}
+function viewRooms(){
+  const infos=rooms().map(r=>({r,i:roomInfo(r.id)}));
+  const cnt={free:0,occ:0,book:0,clean:0};infos.forEach(x=>cnt[x.i.st]++);
+  const legend=['free','occ','book','clean'].map(k=>`<span class="chip ${ST[k].cls}"><i></i>${ST[k].plural} <b>${cnt[k]}</b></span>`).join('');
+  return `<div class="legend">${legend}</div>${todayPanel()}<div class="rooms">${infos.map(x=>roomCard(x.r,x.i)).join('')}</div>`;
+}
+
+/* ================= sheets ================= */
+function openSheet(o){
+  const ov=document.createElement('div');ov.className='ov';
+  ov.innerHTML='<div class="sheet" role="dialog" aria-modal="true" tabindex="-1"></div>';
+  const rec=Object.assign({el:ov,sh:ov.firstChild},o);
+  SH.push(rec);$('#layer').appendChild(ov);document.documentElement.classList.add('lock');
+  paintSheet(rec);
+  ov.addEventListener('mousedown',e=>{if(e.target===ov&&rec.kind==='detail')closeSheet(rec)});
+  rec.sh.focus({preventScroll:true});
+  return rec;
+}
+function paintSheet(rec){
+  if(!rec.el.isConnected)return;
+  const title=typeof rec.title==='function'?rec.title():rec.title;
+  const old=rec.sh.querySelector('.sh-body');const top=old?old.scrollTop:0;
+  rec.sh.innerHTML=`<div class="sh-head"><h2>${title}</h2><button class="icon-btn" data-act="close" aria-label="Закрыть">${IC.x}</button></div><div class="sh-body">${rec.body()}</div>`;
+  const nb=rec.sh.querySelector('.sh-body');nb.scrollTop=top;
+  if(rec.after)rec.after(rec);
+}
+function closeSheet(rec){
+  rec=rec||SH[SH.length-1];if(!rec)return;
+  rec.el.remove();const i=SH.indexOf(rec);if(i>=0)SH.splice(i,1);
+  if(!SH.length)document.documentElement.classList.remove('lock');
+  if(rec.kind==='form'&&FORM&&FORM.rec===rec)FORM=null;
+  if(rec.onClose)rec.onClose();
+}
+function ask(o){
+  return new Promise(res=>{
+    const ov=document.createElement('div');ov.className='ov ask';
+    ov.innerHTML=`<div class="sheet small" role="alertdialog" aria-modal="true"><div class="sh-body"><h2>${esc(o.title)}</h2><p class="muted">${o.text||''}</p><div class="btn-row"><button class="btn ${o.danger?'danger-fill':'primary'}" data-ask="1">${esc(o.ok||'Да')}</button><button class="btn" data-ask="0">Отмена</button></div></div></div>`;
+    ov.addEventListener('click',e=>{const b=e.target.closest('[data-ask]');if(b||e.target===ov){ov.remove();res(!!b&&b.dataset.ask==='1')}});
+    $('#layer').appendChild(ov);
+  });
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){const a=$('.ov.ask');if(a){a.click();return}if(SH.length)closeSheet()}});
+
+/* ----- stay / room detail ----- */
+const pill=st=>`<span class="pill ${ST[st].cls}"><i></i>${ST[st].name}</span>`;
+function payList(sid,allowVoid){
+  const ps=Object.values(S.payments).filter(p=>p.stayId===sid).sort((a,b)=>b.at.localeCompare(a.at));
+  if(!ps.length)return '<div class="empty">Платежей пока нет</div>';
+  return '<div class="card">'+ps.map(p=>`<div class="li${p.void?' void':''}"><div><div class="t">${esc(methodName(p))}${p.void?' · отменён':''}</div><div class="s">${esc(fdt(p.at))}${p.note?' · '+esc(p.note):''}</div></div><div style="display:flex;align-items:center;gap:10px"><span class="a">${money(p.amount)}</span>${allowVoid&&!p.void?`<button class="btn sm" data-act="void" data-id="${esc(p.id)}">Отменить</button>`:''}</div></div>`).join('')+'</div>';
+}
+function stayBlock(s){
+  const p=paid(s),b=bal(s);
+  return `<dl class="kv">
+    <dt>Гость</dt><dd>${esc(s.guest||'Без имени')}</dd>
+    ${s.phone?`<dt>Телефон</dt><dd>${esc(s.phone)}</dd>`:''}
+    <dt>Заезд</dt><dd>${esc(fdw(s.inDate))}, ${esc(s.inTime)}</dd>
+    <dt>Выезд</dt><dd>${esc(fdw(s.outDate))}, ${esc(s.outTime)}</dd>
+    <dt>Суток</dt><dd>${s.nights}</dd>
+    <dt>Цена за сутки</dt><dd>${money(s.rate)}</dd>
+    <dt>Итого</dt><dd>${money(s.total)}</dd>
+    <dt>Оплачено</dt><dd>${money(p)}</dd>
+    <dt>${b<0?'Переплата':'Остаток'}</dt><dd><b class="${b>0?'neg':'pos'}">${money(Math.abs(b))}</b></dd>
+  </dl>${s.notes?`<div class="note-box">${esc(s.notes)}</div>`:''}`;
+}
+const STAY_STATUS={in:'Проживает',booked:'Бронь',out:'Выехал',cancelled:'Отменена'};
+function openRoom(rid){
+  openSheet({kind:'detail',
+    title:()=>{const i=roomInfo(rid);return `Номер ${esc(roomLabel(rid))} ${pill(i.st)}`},
+    body:()=>{
+      const i=roomInfo(rid);let h='';
+      const others=i.booked.filter(s=>!(i.st==='book'&&s===i.next));
+      if(i.st==='occ'){
+        const s=i.cur;h+=stayBlock(s);
+        h+=`<div class="btn-row"><button class="btn primary" data-act="pay" data-id="${s.id}">Принять оплату</button><button class="btn" data-act="extend" data-id="${s.id}">Продлить</button><button class="btn" data-act="edit" data-id="${s.id}">Изменить</button><button class="btn danger" data-act="checkout" data-id="${s.id}">Выселить</button></div>`;
+        h+=`<div class="btn-row"><button class="btn" data-act="new-book" data-room="${esc(rid)}">Забронировать на другие даты</button></div>`;
+        h+=`<h3 class="sec">Платежи</h3>${payList(s.id,true)}`;
+      }else{
+        if(i.st==='clean')h+=`<div class="btn-row"><button class="btn primary" data-act="clean" data-id="${esc(rid)}">Номер убран и готов</button></div>`;
+        if(i.st==='book'){
+          const s=i.next;h+=stayBlock(s);
+          h+=`<div class="btn-row"><button class="btn primary" data-act="checkin" data-id="${s.id}">Заселить гостя</button><button class="btn" data-act="pay" data-id="${s.id}">Принять оплату</button><button class="btn" data-act="edit" data-id="${s.id}">Изменить</button><button class="btn danger" data-act="cancel" data-id="${s.id}">Отменить бронь</button></div>`;
+          h+=`<h3 class="sec">Платежи</h3>${payList(s.id,true)}`;
+        }
+        h+=`<div class="btn-row"><button class="btn ${i.st==='book'?'':'primary'}" data-act="new-in" data-room="${esc(rid)}">Заселить нового гостя</button><button class="btn" data-act="new-book" data-room="${esc(rid)}">Забронировать</button></div>`;
+        if(i.st==='free')h=`<p class="muted" style="margin:8px 0 0">Номер свободен и готов к заселению.</p>`+h;
+      }
+      if(others.length)h+=`<h3 class="sec">Другие брони</h3><div class="card">${others.map(s=>`<button class="li" data-act="stay" data-id="${s.id}"><div><div class="t">${esc(fd(s.inDate))} – ${esc(fd(s.outDate))} · ${esc(s.guest||'Гость')}</div><div class="s">${s.nights} сут. · ${money(s.total)}${bal(s)>0?' · не оплачено '+money(bal(s)):''}</div></div></button>`).join('')}</div>`;
+      const past=(X.byRoom[rid]||[]).filter(s=>s.status==='out').sort((a,b)=>b.inDate.localeCompare(a.inDate)).slice(0,3);
+      if(past.length)h+=`<h3 class="sec">Последние гости</h3><div class="card">${past.map(s=>`<button class="li" data-act="stay" data-id="${s.id}"><div><div class="t">${esc(s.guest||'Гость')}</div><div class="s">${esc(fd(s.inDate))} – ${esc(fd(s.outDate))} · ${money(s.total)}</div></div></button>`).join('')}</div>`;
+      return h;
+    }});
+}
+function openStay(id){
+  openSheet({kind:'detail',
+    title:()=>{const s=S.stays[id];return s?`Номер ${esc(roomLabel(s.room))} · ${STAY_STATUS[s.status]||''}`:'Запись'},
+    body:()=>{
+      const s=S.stays[id];if(!s)return '<div class="empty">Запись не найдена</div>';
+      let h=stayBlock(s);
+      const b=[];
+      if(s.status==='in'||s.status==='booked')b.push(`<button class="btn primary" data-act="room" data-id="${esc(s.room)}">Открыть номер</button>`);
+      if(s.status!=='cancelled'&&bal(s)>0)b.push(`<button class="btn ${b.length?'':'primary'}" data-act="pay" data-id="${s.id}">Принять оплату</button>`);
+      b.push(`<button class="btn" data-act="edit" data-id="${s.id}">Изменить</button>`);
+      h+=`<div class="btn-row">${b.join('')}</div><h3 class="sec">Платежи</h3>${payList(s.id,true)}`;
+      return h;
+    }});
+}
+
+/* ----- actions on stays ----- */
+async function doCheckIn(id){
+  const s=S.stays[id];if(!s)return;
+  const now=new Date(),td=ymd(now);const upd={status:'in',checkedInAt:now.toISOString()};
+  if(s.inDate>td){
+    upd.inDate=td;upd.inTime=hm(now);upd.nights=nightsBetween(td,s.outDate);if(!s.totalManual)upd.total=upd.nights*s.rate;
+    const ok=await ask({title:'Гость приехал раньше',text:`Дата заезда изменится на сегодня. Суток будет ${upd.nights}, итого ${money(upd.total==null?s.total:upd.total)}.`,ok:'Заселить'});
+    if(!ok)return;
+  }
+  try{
+    await withRoomLock(s.room,async()=>{
+      const all=await freshStays(s.room);
+      if(all.find(x=>x.status==='in'&&x.id!==id))throw {user:'В этом номере ещё числится другой гость. Сначала выселите его.'};
+      if(upd.inDate){const bad=conflicts(s.room,upd.inDate,upd.inTime,s.outDate,s.outTime,id,all);if(bad.length)throw {user:'Раньше этого времени номер занят: '+describeStay(bad[0])+'.'}}
+      await dbUpd('stays',id,upd);
+      if(S.roomState[s.room]&&S.roomState[s.room].dirty)await dbSet('roomState',s.room,{dirty:false,since:now.toISOString()});
+    });
+    toast('Гость заселён');
+  }catch(e){toast(errText(e),true)}
+}
+function openCheckout(id){
+  const s=S.stays[id];if(!s)return;
+  const now=new Date(),td=ymd(now),early=now<endDT(s);
+  const an=nightsBetween(s.inDate,td);const at=s.totalManual?s.total:an*s.rate;
+  const b=bal(s);
+  const rec=openSheet({kind:'form',title:`Выселить из номера ${esc(roomLabel(s.room))}`,
+    body:()=>`<p class="muted" style="margin-top:6px">${esc(s.guest||'Гость')} · заезд ${esc(fdw(s.inDate))}, выезд по плану ${esc(fdw(s.outDate))} ${esc(s.outTime)}</p>
+      ${early?`<p style="margin-top:12px">Выселение раньше срока. Освободится номер на оставшиеся дни.</p>${an!==s.nights?`<label class="check"><input type="checkbox" id="co-recalc" data-f="recalc" checked><span>Пересчитать стоимость по фактическим суткам: ${an} вместо ${s.nights}, итого ${money(at)}</span></label>`:''}`:''}
+      <dl class="kv"><dt>Итого</dt><dd id="co-total">${money(s.total)}</dd><dt>Оплачено</dt><dd>${money(paid(s))}</dd><dt>Остаток</dt><dd><b class="${b>0?'neg':'pos'}" id="co-bal">${money(Math.abs(b))}</b></dd></dl>
+      ${b>0?'<p class="muted">Остаток останется в разделе «Финансы» как долг гостя.</p>':''}
+      <div class="btn-row"><button class="btn danger-fill" data-act="do-checkout">Выселить</button>${b>0?`<button class="btn primary" data-act="pay-from-checkout" data-id="${s.id}">Принять оплату</button>`:''}<button class="btn" data-act="close">Отмена</button></div>`});
+  FORM={type:'checkout',rec,id,recalc:early&&an!==s.nights,early,an,at};
+}
+async function doCheckout(){
+  const F=FORM;if(!F)return;const s=S.stays[F.id];if(!s)return;
+  const now=new Date();const upd={status:'out',checkedOutAt:now.toISOString(),plannedOutDate:s.outDate,plannedOutTime:s.outTime};
+  if(F.early){upd.outDate=ymd(now);upd.outTime=hm(now);if(F.recalc){upd.nights=F.an;upd.total=F.at}}
+  try{
+    await dbUpd('stays',s.id,upd);
+    await dbSet('roomState',s.room,{dirty:true,since:now.toISOString()});
+    closeSheet(F.rec);toast('Гость выселен. Номер ждёт уборки');
+  }catch(e){toast(errText(e),true)}
+}
+async function cancelBooking(id){
+  const s=S.stays[id];if(!s)return;const p=paid(s);
+  const ok=await ask({title:'Отменить бронь?',text:`Бронь ${esc(describeStay(s))} уйдёт в историю как отменённая.${p>0?` Внесено ${money(p)}: платежи останутся в истории, при возврате денег отмените платёж вручную.`:''}`,ok:'Отменить бронь',danger:true});
+  if(!ok)return;
+  try{await dbUpd('stays',id,{status:'cancelled',cancelledAt:new Date().toISOString()});toast('Бронь отменена')}catch(e){toast(errText(e),true)}
+}
+async function voidPayment(id){
+  const p=S.payments[id];if(!p)return;
+  const ok=await ask({title:'Отменить платёж?',text:`Платёж ${money(p.amount)} (${esc(methodName(p))}) перестанет учитываться в доходе. Запись останется в истории.`,ok:'Отменить платёж',danger:true});
+  if(!ok)return;
+  try{await dbUpd('payments',id,{void:true,voidedAt:new Date().toISOString()});toast('Платёж отменён')}catch(e){toast(errText(e),true)}
+}
+async function markClean(rid){
+  try{await dbSet('roomState',rid,{dirty:false,since:new Date().toISOString()});toast('Номер готов')}catch(e){toast(errText(e),true)}
+}
+
+/* ----- stay form ----- */
+const roomOptions=sel=>rooms().map(r=>`<option value="${esc(r.id)}"${r.id===sel?' selected':''}>Номер ${esc(r.label)}</option>`).join('');
+const methodSeg=cur=>`<div class="seg" role="group" aria-label="Способ оплаты">${Object.keys(METHODS).map(k=>`<button type="button" aria-pressed="${cur===k}" data-act="seg" data-v="${k}">${METHODS[k]}</button>`).join('')}</div>`;
+function openStayForm(mode,o){
+  o=o||{};const st=o.stay,now=new Date();
+  const room=o.room||(st&&st.room)||firstFreeRoom();
+  const curStay=!st&&mode==='book'&&!o.inDate?roomInfo(room).cur:null;
+  const inDate=st?st.inDate:(o.inDate||(curStay?curStay.outDate:ymd(now)));
+  const nights=st?st.nights:1;
+  const F={type:'stay',mode,id:st&&st.id,room,guest:st?st.guest||'':'',phone:st?st.phone||'':'',
+    inDate,inTime:st?st.inTime:(mode==='in'?hm(now):S.settings.inTime),
+    outDate:st?st.outDate:addDays(inDate,nights),outTime:st?st.outTime:S.settings.outTime,nights,
+    rate:st?st.rate:defaultRate(room),totalManual:!!(st&&st.totalManual),notes:st?st.notes||'':'',
+    payAmount:'',method:'cash',methodNote:'',rateTouched:!!st};
+  F.total=st?st.total:F.nights*F.rate;
+  const title=mode==='in'?'Заселение':mode==='book'?'Новая бронь':'Изменить запись';
+  FORM=F;
+  F.rec=openSheet({kind:'form',title,body:stayFormBody,after:()=>syncStay()});
+}
+function firstFreeRoom(D){
+  const d=D||ymd(new Date()),isToday=d===ymd(new Date());
+  const r=rooms().find(x=>!dayInfo(x.id,d).stay&&(!isToday||roomInfo(x.id).st==='free'));
+  return (r||rooms()[0]).id;
+}
+function stayFormBody(){
+  const F=FORM,edit=F.mode==='edit';
+  return `
+  <div class="field"><label for="f-room">Номер комнаты</label><select id="f-room" data-f="room">${roomOptions(F.room)}</select></div>
+  <div class="field"><label for="f-guest">Имя гостя <span class="opt">необязательно</span></label><input id="f-guest" data-f="guest" type="text" autocomplete="off" value="${esc(F.guest)}" placeholder="Например, Азамат"></div>
+  <div class="field"><label for="f-phone">Телефон <span class="opt">необязательно</span></label><input id="f-phone" data-f="phone" type="tel" autocomplete="off" value="${esc(F.phone)}"></div>
+  <div class="row2"><div class="field"><label for="f-inDate">Дата заезда</label><input id="f-inDate" data-f="inDate" type="date" value="${F.inDate}"></div><div class="field"><label for="f-inTime">Время заезда</label><input id="f-inTime" data-f="inTime" type="time" value="${F.inTime}"></div></div>
+  <div class="row2"><div class="field"><label for="f-outDate">Дата выезда</label><input id="f-outDate" data-f="outDate" type="date" value="${F.outDate}"></div><div class="field"><label for="f-outTime">Время выезда</label><input id="f-outTime" data-f="outTime" type="time" value="${F.outTime}"></div></div>
+  <div class="row2"><div class="field"><label for="f-nights">Суток</label><input id="f-nights" data-f="nights" type="number" min="1" step="1" inputmode="numeric" value="${F.nights}"></div><div class="field"><label for="f-rate">Цена за сутки, ₽</label><input id="f-rate" data-f="rate" type="number" min="0" step="any" inputmode="decimal" value="${F.rate||''}"></div></div>
+  <div class="field"><label for="f-total">Общая стоимость, ₽ <button type="button" class="link" id="f-retotal" data-act="retotal" hidden>пересчитать</button></label><input id="f-total" data-f="total" type="number" min="0" step="any" inputmode="decimal" value="${F.total||''}"></div>
+  ${edit?`<div class="kv-line"><span>Уже оплачено</span><b>${money(F.id?paid({id:F.id}):0)}</b></div>`:`
+  <div class="field"><label for="f-payAmount">Оплачено сейчас, ₽ <span class="opt">необязательно</span></label><input id="f-payAmount" data-f="payAmount" type="number" min="0" step="any" inputmode="decimal" value=""></div>
+  <div class="field"><span class="lbl">Способ оплаты</span>${methodSeg(F.method)}<input id="f-methodNote" data-f="methodNote" type="text" placeholder="Какой способ?" value="" hidden></div>`}
+  <div class="kv-line big"><span>Остаток к оплате</span><b id="f-bal"></b></div>
+  <div class="field"><label for="f-notes">Заметки</label><textarea id="f-notes" data-f="notes" rows="3">${esc(F.notes)}</textarea></div>
+  <p class="err" id="f-err" hidden role="alert"></p>
+  <div class="btn-row"><button class="btn primary" id="f-save" data-act="save-stay">${F.mode==='in'?'Заселить':F.mode==='book'?'Забронировать':'Сохранить'}</button><button class="btn" data-act="close">Отмена</button></div>`;
+}
+function syncStay(){
+  const F=FORM;if(!F||F.type!=='stay')return;
+  const set=(id,v)=>{const el=document.getElementById(id);if(el&&el!==document.activeElement)el.value=v};
+  set('f-outDate',F.outDate);set('f-nights',F.nights);set('f-rate',F.rate||'');set('f-total',F.total||'');
+  const pn=F.mode==='edit'?(F.id?paid({id:F.id}):0):num(F.payAmount);
+  const b=(F.total||0)-pn;const el=$('#f-bal');
+  if(el){el.textContent=money(Math.abs(b))+(b<0?' (переплата)':'');el.className=b>0?'neg':'pos'}
+  const rt=$('#f-retotal');if(rt)rt.hidden=!F.totalManual;
+  const er=$('#f-err');if(er)er.hidden=true;
+}
+function stayField(f,v){
+  const F=FORM;
+  if(f==='room'){F.room=v;if(!F.rateTouched){F.rate=defaultRate(v)||F.rate||0}}
+  else if(f==='guest'||f==='phone'||f==='notes'||f==='methodNote'||f==='payAmount'||f==='inTime'||f==='outTime')F[f]=v;
+  else if(f==='inDate'){if(!v)return;F.inDate=v;F.outDate=addDays(v,F.nights)}
+  else if(f==='outDate'){if(!v)return;F.outDate=v;F.nights=nightsBetween(F.inDate,v)}
+  else if(f==='nights'){const n=parseInt(v,10);if(!(n>=1))return;F.nights=n;F.outDate=addDays(F.inDate,n)}
+  else if(f==='rate'){F.rate=num(v);F.rateTouched=true}
+  else if(f==='total'){F.total=num(v);F.totalManual=true}
+  if(f!=='total'&&!F.totalManual)F.total=F.nights*(F.rate||0);
+  syncStay();
+}
+async function saveStay(){
+  const F=FORM;if(!F||F.type!=='stay')return;
+  const err=m=>{const e=$('#f-err');e.textContent=m;e.hidden=false;e.scrollIntoView({block:'nearest'})};
+  if(!F.room)return err('Выберите номер.');
+  if(!F.inDate||!F.outDate||!F.inTime||!F.outTime)return err('Укажите дату и время заезда и выезда.');
+  if(!(dt(F.outDate,F.outTime)>dt(F.inDate,F.inTime)))return err('Выезд должен быть позже заезда.');
+  if(!(F.nights>=1))return err('Укажите количество суток.');
+  const btn=$('#f-save');btn.disabled=true;
+  const data={room:F.room,guest:F.guest.trim(),phone:F.phone.trim(),inDate:F.inDate,inTime:F.inTime,outDate:F.outDate,outTime:F.outTime,
+    nights:F.nights,rate:F.rate||0,total:F.total||0,totalManual:!!F.totalManual,notes:F.notes.trim()};
+  try{
+    await withRoomLock(F.room,async()=>{
+      const all=await freshStays(F.room);
+      const bad=conflicts(F.room,F.inDate,F.inTime,F.outDate,F.outTime,F.id,all);
+      if(bad.length)throw {user:`Номер ${roomLabel(F.room)} уже занят в эти даты: ${describeStay(bad[0])}. Выберите другие даты или другой номер.`};
+      if(F.mode==='in'&&all.find(s=>s.status==='in'))throw {user:'В этом номере ещё числится гость. Сначала выселите его.'};
+      const nowIso=new Date().toISOString();
+      if(F.mode==='edit'){await dbUpd('stays',F.id,data)}
+      else{
+        const id=newId('stays');data.status=F.mode==='in'?'in':'booked';data.createdAt=nowIso;if(F.mode==='in')data.checkedInAt=nowIso;
+        await dbSet('stays',id,data);
+        const amt=num(F.payAmount);
+        if(amt>0)await dbSet('payments',newId('payments'),payData(id,data,amt,F.method,F.methodNote,'',new Date()));
+        if(F.mode==='in'&&S.roomState[F.room]&&S.roomState[F.room].dirty)await dbSet('roomState',F.room,{dirty:false,since:nowIso});
+      }
+    });
+    const rec=F.rec;closeSheet(rec);
+    toast(F.mode==='in'?'Гость заселён':F.mode==='book'?'Бронь сохранена':'Изменения сохранены');
+  }catch(e){btn.disabled=false;err(errText(e))}
+}
+const payData=(stayId,s,amount,method,methodNote,note,date)=>({stayId,room:s.room,guest:s.guest||'',amount,method,methodNote:method==='other'?(methodNote||'').trim():'',note:(note||'').trim(),at:date.toISOString(),void:false,createdAt:new Date().toISOString()});
+
+/* ----- extend ----- */
+function openExtend(id){
+  const s=S.stays[id];if(!s)return;
+  const rec=openSheet({kind:'form',title:`Продлить · номер ${esc(roomLabel(s.room))}`,
+    body:()=>`<p class="muted" style="margin-top:6px">Сейчас выезд ${esc(fdw(s.outDate))}, ${esc(s.outTime)} · ${s.nights} сут.</p>
+    <div class="field"><span class="lbl">Добавить</span><div class="seg">${[1,2,3,7].map(n=>`<button type="button" data-act="ext-add" data-n="${n}">+${n} ${n===1?'день':n<5?'дня':'дней'}</button>`).join('')}</div></div>
+    <div class="field"><label for="x-out">Новая дата выезда</label><input id="x-out" data-f="newOut" type="date" value="${addDays(s.outDate,1)}"></div>
+    <div class="kv-line"><span>Суток всего</span><b id="x-n"></b></div>
+    <div class="kv-line big"><span>Итого</span><b id="x-t"></b></div>
+    <p class="err" id="f-err" hidden role="alert"></p>
+    <div class="btn-row"><button class="btn primary" id="f-save" data-act="save-extend">Продлить</button><button class="btn" data-act="close">Отмена</button></div>`,
+    after:()=>syncExtend()});
+  FORM={type:'extend',rec,id,newOut:addDays(s.outDate,1)};syncExtend();
+}
+function extendCalc(){
+  const F=FORM,s=S.stays[F.id];const n=nightsBetween(s.inDate,F.newOut);
+  const total=s.totalManual?(+s.total||0)+(n-s.nights)*s.rate:n*s.rate;return {n,total};
+}
+function syncExtend(){
+  const F=FORM;if(!F||F.type!=='extend'||!S.stays[F.id])return;
+  const c=extendCalc();const el=document.getElementById('x-out');if(el&&el!==document.activeElement)el.value=F.newOut;
+  $('#x-n').textContent=c.n;$('#x-t').textContent=money(c.total);const er=$('#f-err');if(er)er.hidden=true;
+}
+async function saveExtend(){
+  const F=FORM,s=S.stays[F.id];if(!s)return;
+  const err=m=>{const e=$('#f-err');e.textContent=m;e.hidden=false};
+  if(!F.newOut||!(dt(F.newOut,s.outTime)>dt(s.inDate,s.inTime)))return err('Укажите дату выезда позже заезда.');
+  const c=extendCalc();const btn=$('#f-save');btn.disabled=true;
+  try{
+    await withRoomLock(s.room,async()=>{
+      const all=await freshStays(s.room);
+      const bad=conflicts(s.room,s.inDate,s.inTime,F.newOut,s.outTime,s.id,all);
+      if(bad.length)throw {user:'Продлить не получится: номер занят — '+describeStay(bad[0])+'.'};
+      await dbUpd('stays',s.id,{outDate:F.newOut,nights:c.n,total:c.total});
+    });
+    closeSheet(F.rec);toast('Проживание изменено');
+  }catch(e){btn.disabled=false;err(errText(e))}
+}
+
+/* ----- payments ----- */
+function openPay(id){
+  const s=S.stays[id];if(!s)return;const b=bal(s);
+  const rec=openSheet({kind:'form',title:`Оплата · номер ${esc(roomLabel(s.room))}`,
+    body:()=>`<p class="muted" style="margin-top:6px">${esc(s.guest||'Гость')} · ${esc(fd(s.inDate))} – ${esc(fd(s.outDate))}</p>
+    <dl class="kv"><dt>Итого</dt><dd>${money(s.total)}</dd><dt>Оплачено</dt><dd>${money(paid(s))}</dd><dt>Остаток</dt><dd><b class="${b>0?'neg':'pos'}">${money(Math.abs(b))}</b></dd></dl>
+    <div class="field"><label for="p-amount">Сумма, ₽</label><input id="p-amount" data-f="amount" type="number" min="0" step="any" inputmode="decimal" value="${b>0?b:''}">${b>0?'<button type="button" class="link" data-act="pay-all" style="align-self:flex-start">Весь остаток</button>':''}</div>
+    <div class="field"><span class="lbl">Способ оплаты</span>${methodSeg('cash')}<input id="p-methodNote" data-f="methodNote" type="text" placeholder="Какой способ?" hidden></div>
+    <div class="field"><label for="p-date">Дата платежа</label><input id="p-date" data-f="date" type="date" value="${ymd(new Date())}"></div>
+    <div class="field"><label for="p-note">Комментарий <span class="opt">необязательно</span></label><input id="p-note" data-f="note" type="text" value=""></div>
+    <p class="err" id="f-err" hidden role="alert"></p>
+    <div class="btn-row"><button class="btn primary" id="f-save" data-act="save-pay">Сохранить платёж</button><button class="btn" data-act="close">Отмена</button></div>`});
+  FORM={type:'pay',rec,id,amount:b>0?String(b):'',method:'cash',methodNote:'',date:ymd(new Date()),note:''};
+}
+async function savePay(){
+  const F=FORM,s=S.stays[F.id];if(!s)return;
+  const err=m=>{const e=$('#f-err');e.textContent=m;e.hidden=false};
+  const amt=num(F.amount);if(!(amt>0))return err('Введите сумму платежа.');
+  if(!F.date)return err('Укажите дату платежа.');
+  const now=new Date();const d=F.date===ymd(now)?now:dt(F.date,'12:00');
+  const btn=$('#f-save');btn.disabled=true;
+  try{
+    await dbSet('payments',newId('payments'),payData(s.id,s,amt,F.method,F.methodNote,F.note,d));
+    closeSheet(F.rec);toast('Платёж сохранён: '+money(amt));
+  }catch(e){btn.disabled=false;err(errText(e))}
+}
+
+/* ================= calendar ================= */
+function viewCal(){
+  const D=S.calDate,mo=S.calMonth;const p=mo.split('-').map(Number);const n=new Date(p[0],p[1],0).getDate();
+  const first=mo+'-01',td=ymd(new Date()),CW=42;
+  let head='';
+  for(let d=1;d<=n;d++){const ds=mo+'-'+pad(d);const w=parseYmd(ds).getDay();head+=`<button class="g-d${ds===td?' today':''}${ds===D?' sel':''}${w===0||w===6?' we':''}" data-act="cal-pick" data-d="${ds}"><small>${WD[w]}</small>${d}</button>`}
+  const tIdx=diffDays(first,td),sIdx=diffDays(first,D);
+  const col=(i,c)=>i>=0&&i<n?`<i class="g-col ${c}" style="left:${i*CW}px;width:${CW}px"></i>`:'';
+  const rows=rooms().map(r=>{
+    const bars=(X.byRoom[r.id]||[]).filter(s=>s.status!=='cancelled').map(s=>{
+      const a=diffDays(first,s.inDate)+.5,b=diffDays(first,s.outDate)+.5;
+      if(b<=0||a>=n)return '';
+      const l=Math.max(0,a)*CW,w=Math.max(14,(Math.min(n,b)-Math.max(0,a))*CW-3);
+      const cls=s.status==='booked'?'s-book':s.status==='in'?'s-occ':'s-past';
+      return `<button class="g-bar ${cls}" style="left:${l+1}px;width:${w}px" data-act="stay" data-id="${s.id}" title="${esc(describeStay(s))}">${esc(s.guest||'Гость')}</button>`;
+    }).join('');
+    return `<div class="g-row"><div class="g-label">${esc(r.label)}</div><div class="g-track" style="width:${n*CW}px" data-act="cal-track" data-d0="${first}">${col(tIdx,'today')}${col(sIdx,'sel')}${bars}</div></div>`;
+  }).join('');
+  const dayRows=rooms().map(r=>{
+    const i=dayInfo(r.id,D);let cls='s-free',name='Свободен',txt='';
+    if(i.stay){const s=i.stay;cls=s.status==='booked'?'s-book':s.status==='in'?'s-occ':'s-past';name=s.status==='booked'?'Бронь':s.status==='in'?'Занят':'Был занят';txt=`<b>${esc(s.guest||'Гость')}</b> · до ${esc(fd(s.outDate))}`}
+    else if(D===td&&roomInfo(r.id).dirty){cls='s-clean';name='Уборка'}
+    const ex=[];
+    if(i.arrive)ex.push(`заезд в ${esc(i.arrive.inTime)}`+(i.stay&&i.stay===i.arrive?'':' · '+esc(i.arrive.guest||'гость')));
+    if(i.depart)ex.push(`выезд в ${esc(i.depart.outTime)} · ${esc(i.depart.guest||'гость')}`);
+    const tgt=i.stay||i.arrive||i.depart,useStay=!!tgt&&D!==td;
+    return `<button class="dayrow ${cls}" data-act="${useStay?'stay':'room'}" data-id="${useStay?tgt.id:esc(r.id)}"><span class="n">${esc(r.label)}</span><span class="pill"><i></i>${name}</span><span class="d">${[txt].concat(ex).filter(Boolean).join('<br>')}</span></button>`;
+  }).join('');
+  const up=staysArr().filter(s=>s.status==='booked').sort((a,b)=>startDT(a)-startDT(b)).slice(0,8);
+  const evs=Object.values(S.events).filter(e=>e.date===D);
+  return `<div class="cal-ctl"><button class="icon-btn" data-act="cal-month" data-n="-1" aria-label="Предыдущий месяц">${IC.chevL}</button><div class="lab">${MN[p[1]-1]} ${p[0]}</div><button class="icon-btn" data-act="cal-month" data-n="1" aria-label="Следующий месяц">${IC.chev}</button></div>
+  <div class="gantt" tabindex="0" aria-label="Календарь занятости"><div class="g-in"><div class="g-head"><div class="g-corner"></div><div class="g-days">${head}</div></div>${rows}</div></div>
+  <p class="muted" style="font-size:13px;margin-top:8px">Красный — проживание, жёлтый — бронь, серый — прошедшие заселения. Нажмите на день, чтобы увидеть все номера.</p>
+  <div class="cal-ctl" style="margin-top:16px"><div class="field" style="margin:0;flex:1;min-width:170px"><label for="cal-in">Ситуация на дату</label><input id="cal-in" data-cal="date" type="date" value="${D}"></div><button class="btn" data-act="cal-today" style="align-self:flex-end">Сегодня</button></div>
+  <h3 class="sec">${esc(relDay(D).indexOf(',')<0?relDay(D)+', '+fd(D):relDay(D))}</h3>
+  ${evs.length?`<div class="card" style="margin-bottom:12px">${evs.map(e=>`<button class="li" data-act="event" data-id="${esc(e.id)}"><div><div class="t">${esc(e.title)}</div><div class="s">${e.done?'Выполнено':'Заметка на этот день'}</div></div></button>`).join('')}</div>`:''}
+  <div class="card">${dayRows}</div>
+  <h3 class="sec">Предстоящие брони</h3>
+  ${up.length?`<div class="card">${up.map(s=>`<button class="li" data-act="stay" data-id="${s.id}"><div><div class="t">${esc(fd(s.inDate))} – ${esc(fd(s.outDate))} · номер ${esc(roomLabel(s.room))}</div><div class="s">${esc(s.guest||'Гость')} · ${money(s.total)}${bal(s)>0?' · не оплачено '+money(bal(s)):''}</div></div></button>`).join('')}</div>`:'<div class="card"><div class="empty">Бронирований пока нет</div></div>'}
+  <div class="btn-row"><button class="btn primary" data-act="new-book-date" data-d="${D}">Забронировать на ${esc(fd(D))}</button></div>`;
+}
+
+/* ================= finance ================= */
+function periodRange(p,a){
+  if(p==='day')return [a,a,relDay(a)];
+  if(p==='week'){const d=parseYmd(a);const off=(d.getDay()+6)%7;const f=addDays(a,-off),t=addDays(f,6);return [f,t,fd(f)+' – '+fd(t)]}
+  const q=a.slice(0,7).split('-').map(Number);const last=new Date(q[0],q[1],0).getDate();
+  return [a.slice(0,7)+'-01',a.slice(0,7)+'-'+pad(last),MN[q[1]-1]+' '+q[0]];
+}
+function debtStays(){return staysArr().filter(s=>(s.status==='in'||s.status==='out')&&bal(s)>0).sort((a,b)=>bal(b)-bal(a))}
+function payRow(p,withVoid){
+  return `<div class="li${p.void?' void':''}"><div><div class="t">${esc(methodName(p))}${p.void?' · отменён':''} · номер ${esc(roomLabel(p.room))}</div><div class="s">${esc(fdt(p.at))}${p.guest?' · '+esc(p.guest):''}${p.note?' · '+esc(p.note):''}</div></div><div style="display:flex;align-items:center;gap:10px"><span class="a">${money(p.amount)}</span>${withVoid&&!p.void?`<button class="btn sm" data-act="void" data-id="${esc(p.id)}">Отменить</button>`:''}</div></div>`;
+}
+function viewFin(){
+  const pays=livePays(),tot=sum(pays);
+  const by=m=>sum(pays.filter(p=>p.method===m));
+  const debts=debtStays(),dSum=debts.reduce((a,s)=>a+bal(s),0);
+  const pr=periodRange(S.finPeriod,S.finAnchor);
+  const inP=pays.filter(p=>{const d=payDate(p);return d>=pr[0]&&d<=pr[1]});
+  const pTot=sum(inP);const maxM=Math.max(1,...Object.keys(METHODS).map(m=>sum(inP.filter(p=>p.method===m))));
+  const allP=Object.values(S.payments).filter(p=>{const d=payDate(p);return d>=pr[0]&&d<=pr[1]}).sort((a,b)=>b.at.localeCompare(a.at));
+  return `<h2 class="sec">За всё время</h2>
+  <div class="tiles"><div class="tile"><div class="k">Всего получено</div><div class="v">${money(tot)}</div></div>
+  <div class="tile"><div class="k">Наличными</div><div class="v">${money(by('cash'))}</div></div>
+  <div class="tile"><div class="k">Переводом</div><div class="v">${money(by('transfer'))}</div></div>
+  <div class="tile"><div class="k">Картой</div><div class="v">${money(by('card'))}</div></div>
+  ${by('other')>0?`<div class="tile"><div class="k">Другое</div><div class="v">${money(by('other'))}</div></div>`:''}
+  <div class="tile debt"><div class="k">Долги гостей</div><div class="v">${money(dSum)}</div></div></div>
+  <h2 class="sec">Доход за период</h2>
+  <div class="seg" role="group" aria-label="Период">${[['day','День'],['week','Неделя'],['month','Месяц']].map(x=>`<button aria-pressed="${S.finPeriod===x[0]}" data-act="fin-period" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>
+  <div class="per"><button class="icon-btn" data-act="fin-nav" data-n="-1" aria-label="Назад">${IC.chevL}</button><div class="lab">${esc(pr[2])}</div><button class="icon-btn" data-act="fin-nav" data-n="1" aria-label="Вперёд">${IC.chev}</button></div>
+  <div class="tiles"><div class="tile"><div class="k">Получено за период</div><div class="v">${money(pTot)}</div></div></div>
+  <div class="card" style="margin-top:10px">${Object.keys(METHODS).map(m=>{const v=sum(inP.filter(p=>p.method===m));return `<div class="mrow"><span>${METHODS[m]}</span><span class="bar"><i style="width:${Math.round(v/maxM*100)}%"></i></span><b>${money(v)}</b></div>`}).join('')}</div>
+  <h3 class="sec">Платежи за период</h3>
+  ${allP.length?`<div class="card">${allP.map(p=>payRow(p,true)).join('')}</div>`:'<div class="card"><div class="empty">В этом периоде платежей нет</div></div>'}
+  <h2 class="sec">Долги гостей</h2>
+  ${debts.length?`<div class="card">${debts.map(s=>`<div class="li"><button class="li" style="border:0;padding:0;flex:1" data-act="stay" data-id="${s.id}"><div><div class="t">${esc(s.guest||'Гость')} · номер ${esc(roomLabel(s.room))}</div><div class="s">${esc(fd(s.inDate))} – ${esc(fd(s.outDate))} · итого ${money(s.total)}</div></div></button><div style="display:flex;align-items:center;gap:10px"><span class="a neg">${money(bal(s))}</span><button class="btn sm" data-act="pay" data-id="${s.id}">Оплата</button></div></div>`).join('')}</div>`:'<div class="card"><div class="empty">Долгов нет</div></div>'}`;
+}
+
+/* ================= notes & events ================= */
+function viewNotes(){
+  const td=ymd(new Date());let list=Object.values(S.events);
+  if(S.evSeg==='open')list=list.filter(e=>!e.done).sort((a,b)=>a.date.localeCompare(b.date));
+  else if(S.evSeg==='done')list=list.filter(e=>e.done).sort((a,b)=>b.date.localeCompare(a.date));
+  else list=list.sort((a,b)=>b.date.localeCompare(a.date));
+  let h='',last='';
+  list.forEach(e=>{
+    if(e.date!==last){last=e.date;h+=`<div class="dh">${esc(relDay(e.date))}${relDay(e.date).indexOf(',')<0?' · '+esc(fd(e.date)):''}</div>`}
+    const over=!e.done&&e.date<td;
+    h+=`<div class="ev${e.done?' done':''}"><button class="cb" data-act="ev-toggle" data-id="${esc(e.id)}" aria-label="${e.done?'Снять отметку':'Отметить выполненным'}">${IC.ok}</button><button class="body" data-act="event" data-id="${esc(e.id)}"><div class="t">${esc(e.title)}</div>${over?'<div class="s neg" style="font-weight:700">Не отмечено выполненным</div>':''}${e.desc?`<div class="ds">${esc(e.desc)}</div>`:''}</button></div>`;
+  });
+  const empty={open:'Актуальных заметок нет. Нажмите «Новая заметка», чтобы добавить, например, «Завтра приедет большая группа».',done:'Выполненных заметок пока нет.',all:'Заметок пока нет.'}[S.evSeg];
+  return `<div class="btn-row" style="margin:0 0 12px"><button class="btn primary" data-act="ev-new">Новая заметка</button></div>
+  <div class="seg" role="group" aria-label="Фильтр">${[['open','Актуальные'],['done','Выполненные'],['all','Все']].map(x=>`<button aria-pressed="${S.evSeg===x[0]}" data-act="ev-seg" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>
+  <div class="card" style="margin-top:12px">${h||`<div class="empty">${empty}</div>`}</div>
+  <p class="muted" style="font-size:13px;margin-top:10px">Заметки никогда не удаляются: после выполнения они остаются в этом списке и в истории.</p>`;
+}
+function openEvent(id){
+  const e=id?S.events[id]:null;
+  const rec=openSheet({kind:'form',title:e?'Заметка':'Новая заметка',
+    body:()=>`<div class="field"><label for="e-title">Название</label><input id="e-title" data-f="title" type="text" value="${esc(e?e.title:'')}" placeholder="Например, Свадьба в зале"></div>
+    <div class="field"><label for="e-date">Дата события</label><input id="e-date" data-f="date" type="date" value="${e?e.date:ymd(new Date())}"></div>
+    <div class="field"><label for="e-desc">Подробное описание</label><textarea id="e-desc" data-f="desc" rows="5">${esc(e?e.desc||'':'')}</textarea></div>
+    <label class="check"><input type="checkbox" id="e-done" data-f="done"${e&&e.done?' checked':''}><span>Выполнено</span></label>
+    <p class="err" id="f-err" hidden role="alert"></p>
+    <div class="btn-row"><button class="btn primary" id="f-save" data-act="save-event">Сохранить</button><button class="btn" data-act="close">Закрыть</button></div>`});
+  FORM={type:'event',rec,id:e&&e.id,title:e?e.title:'',date:e?e.date:ymd(new Date()),desc:e?e.desc||'':'',done:!!(e&&e.done)};
+}
+async function saveEvent(){
+  const F=FORM;const err=m=>{const x=$('#f-err');x.textContent=m;x.hidden=false};
+  if(!F.title.trim())return err('Введите название заметки.');
+  if(!F.date)return err('Укажите дату события.');
+  const old=F.id?S.events[F.id]:null;const data={title:F.title.trim(),date:F.date,desc:F.desc.trim(),done:!!F.done};
+  if(F.done&&!(old&&old.done))data.doneAt=new Date().toISOString();
+  const btn=$('#f-save');btn.disabled=true;
+  try{
+    if(F.id)await dbUpd('events',F.id,data);else{data.createdAt=new Date().toISOString();await dbSet('events',newId('events'),data)}
+    closeSheet(F.rec);toast('Заметка сохранена');
+  }catch(e){btn.disabled=false;err(errText(e))}
+}
+async function toggleEvent(id){
+  const e=S.events[id];if(!e)return;
+  try{await dbUpd('events',id,e.done?{done:false}:{done:true,doneAt:new Date().toISOString()})}catch(x){toast(errText(x),true)}
+}
+
+/* ================= history ================= */
+function parseDateQ(q){const m=/^(\d{1,2})[.\/-](\d{1,2})(?:[.\/-](\d{2,4}))?$/.exec(q.trim());if(!m)return null;return {d:+m[1],m:+m[2],y:m[3]?(+m[3]<100?2000+ +m[3]:+m[3]):null}}
+function dateQCandidates(dq){
+  const ys=dq.y?[dq.y]:[new Date().getFullYear()-1,new Date().getFullYear(),new Date().getFullYear()+1];
+  return ys.map(y=>y+'-'+pad(dq.m)+'-'+pad(dq.d));
+}
+function textMatch(q,hay,room){
+  if(!q)return true;const s=q.trim().toLowerCase();if(!s)return true;
+  if(/^\d{1,3}$/.test(s)&&room!=null&&String(roomLabel(room)).toLowerCase()===s)return true;
+  return hay.toLowerCase().includes(s);
+}
+function stayMatches(s){
+  if(S.hd&&!(s.inDate<=S.hd&&S.hd<=s.outDate))return false;
+  const q=S.hq.trim();if(!q)return true;
+  const dq=parseDateQ(q);
+  if(dq)return dateQCandidates(dq).some(c=>s.inDate<=c&&c<=s.outDate);
+  return textMatch(q,(s.guest||'')+' '+(s.phone||'')+' '+(s.notes||'')+' номер '+roomLabel(s.room),s.room);
+}
+function histStays(){
+  const list=staysArr().filter(stayMatches).sort((a,b)=>(b.inDate+b.inTime).localeCompare(a.inDate+a.inTime));
+  if(!list.length)return '<div class="card"><div class="empty">Ничего не найдено</div></div>';
+  const cut=list.slice(0,S.hlimit);
+  return `<div class="card">${cut.map(s=>{const b=bal(s);const c=s.status==='in'?'s-occ':s.status==='booked'?'s-book':'s-past';
+    return `<button class="li" data-act="stay" data-id="${s.id}"><div><div class="t">Номер ${esc(roomLabel(s.room))} · ${esc(s.guest||'Гость')}</div><div class="s">${esc(fdy(s.inDate))} – ${esc(fdy(s.outDate))} · ${s.nights} сут. · ${money(s.total)}${s.status!=='cancelled'&&b>0?' · <span class="neg">долг '+money(b)+'</span>':''}</div></div><span class="tag ${c}">${STAY_STATUS[s.status]||''}</span></button>`}).join('')}</div>${list.length>cut.length?`<button class="btn more" data-act="h-more">Показать ещё (${list.length-cut.length})</button>`:''}`;
+}
+function histPays(){
+  const q=S.hq.trim();
+  const list=Object.values(S.payments).filter(p=>{
+    if(S.hd&&payDate(p)!==S.hd)return false;if(!q)return true;
+    const dq=parseDateQ(q);if(dq)return dateQCandidates(dq).includes(payDate(p));
+    return textMatch(q,(p.guest||'')+' '+methodName(p)+' '+(p.note||'')+' номер '+roomLabel(p.room),p.room);
+  }).sort((a,b)=>b.at.localeCompare(a.at));
+  if(!list.length)return '<div class="card"><div class="empty">Ничего не найдено</div></div>';
+  const cut=list.slice(0,S.hlimit);
+  return `<div class="card">${cut.map(p=>payRow(p,false)).join('')}</div>${list.length>cut.length?`<button class="btn more" data-act="h-more">Показать ещё (${list.length-cut.length})</button>`:''}`;
+}
+function histEvents(){
+  const q=S.hq.trim();
+  const list=Object.values(S.events).filter(e=>{
+    if(S.hd&&e.date!==S.hd)return false;if(!q)return true;
+    const dq=parseDateQ(q);if(dq)return dateQCandidates(dq).includes(e.date);
+    return textMatch(q,e.title+' '+(e.desc||''),null);
+  }).sort((a,b)=>b.date.localeCompare(a.date));
+  if(!list.length)return '<div class="card"><div class="empty">Ничего не найдено</div></div>';
+  return `<div class="card">${list.slice(0,S.hlimit).map(e=>`<div class="ev${e.done?' done':''}"><button class="cb" data-act="ev-toggle" data-id="${esc(e.id)}" aria-label="Отметка выполнения">${IC.ok}</button><button class="body" data-act="event" data-id="${esc(e.id)}"><div class="t">${esc(e.title)}</div><div class="s">${esc(fdy(e.date))}${e.done?' · выполнено':''}</div>${e.desc?`<div class="ds">${esc(e.desc)}</div>`:''}</button></div>`).join('')}</div>`;
+}
+function histGuests(){
+  const m={};
+  staysArr().filter(s=>s.status!=='cancelled'&&(s.guest||'').trim()).forEach(s=>{
+    const k=s.guest.trim().toLowerCase();const g=m[k]=m[k]||{name:s.guest.trim(),phone:'',n:0,spent:0,last:''};
+    g.n++;g.spent+=paid(s);if(s.inDate>=g.last){g.last=s.inDate;if(s.phone)g.phone=s.phone;g.name=s.guest.trim()}
+  });
+  const q=S.hq.trim().toLowerCase();
+  const list=Object.values(m).filter(g=>!q||g.name.toLowerCase().includes(q)||g.phone.includes(q)).sort((a,b)=>b.last.localeCompare(a.last));
+  if(!list.length)return '<div class="card"><div class="empty">Гостей с указанным именем пока нет</div></div>';
+  return `<div class="card">${list.slice(0,S.hlimit).map(g=>`<button class="li" data-act="h-guest" data-name="${esc(g.name)}"><div><div class="t">${esc(g.name)}</div><div class="s">${g.phone?esc(g.phone)+' · ':''}${g.n} ${g.n%10===1&&g.n!==11?'заселение':g.n%10>=2&&g.n%10<=4&&(g.n<10||g.n>20)?'заселения':'заселений'} · оплачено ${money(g.spent)} · последний раз ${esc(fdy(g.last))}</div></div></button>`).join('')}</div>`;
+}
+function histList(){return {stays:histStays,pays:histPays,events:histEvents,guests:histGuests}[S.hseg]()}
+function viewHist(){
+  return `<div class="seg" role="group" aria-label="Раздел истории">${[['stays','Заселения'],['pays','Платежи'],['events','События'],['guests','Гости']].map(x=>`<button aria-pressed="${S.hseg===x[0]}" data-act="h-seg" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>
+  <div class="search"><input id="h-q" data-h="q" type="search" placeholder="Номер, имя гостя или дата (05.12)" value="${esc(S.hq)}" aria-label="Поиск"><input id="h-d" data-h="d" type="date" value="${esc(S.hd)}" aria-label="Дата"></div>
+  ${S.hq||S.hd?'<button class="link" data-act="h-clear" style="margin-bottom:10px">Сбросить поиск</button>':''}
+  <div id="h-list">${histList()}</div>`;
+}
+
+/* ================= settings & backup ================= */
+function buildBackup(){
+  const strip=o=>{const r={};Object.keys(o).forEach(k=>{const v=Object.assign({},o[k]);delete v.id;r[k]=v});return r};
+  return {app:'hotel-accounting',version:1,exportedAt:new Date().toISOString(),settings:S.settings,stays:strip(S.stays),payments:strip(S.payments),events:strip(S.events),roomState:strip(S.roomState)};
+}
+const csvCell=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+async function saveFile(name,data){
+  if(!dl){toast('Скачивание недоступно в этом окне',true);return}
+  try{await dl.save({filename:name,data});toast('Файл сохранён')}catch(e){if(!e||e.code!=='declined')toast('Не удалось сохранить файл',true)}
+}
+function openSettings(){
+  const st=S.settings;
+  const rec=openSheet({kind:'form',title:'Настройки',
+    body:()=>`<div class="field"><label for="s-name">Название гостиницы</label><input id="s-name" data-f="hotelName" type="text" value="${esc(st.hotelName)}"></div>
+    <div class="row2"><div class="field"><label for="s-in">Время заезда по умолчанию</label><input id="s-in" data-f="inTime" type="time" value="${esc(st.inTime)}"></div><div class="field"><label for="s-out">Время выезда по умолчанию</label><input id="s-out" data-f="outTime" type="time" value="${esc(st.outTime)}"></div></div>
+    <div class="field"><span class="lbl">Номера и цена за сутки, ₽</span><div class="rooms-set">${st.rooms.map((r,i)=>`<div class="rs"><input data-f="rlabel" data-i="${i}" type="text" value="${esc(r.label)}" aria-label="Название номера ${i+1}"><input data-f="rprice" data-i="${i}" type="number" min="0" step="any" inputmode="decimal" value="${r.price||''}" placeholder="Цена" aria-label="Цена номера ${esc(r.label)}"></div>`).join('')}</div></div>
+    <p class="err" id="f-err" hidden role="alert"></p>
+    <div class="btn-row"><button class="btn primary" id="f-save" data-act="save-settings">Сохранить настройки</button></div>
+    <h3 class="sec">Аккаунт</h3>
+    <p class="muted" style="font-size:15px">Вы вошли как ${esc(window.__userEmail||'')}</p>
+    <div class="btn-row"><button class="btn" data-act="logout">Выйти из аккаунта</button></div>
+    <h3 class="sec">Резервная копия</h3>
+    <p class="muted" style="font-size:15px">Все данные хранятся в облаке и не пропадают при выходе. Копия в файле нужна на случай ошибки или переезда.</p>
+    <div class="btn-row"><button class="btn" data-act="backup">Скачать копию данных</button><button class="btn" data-act="csv-pay">Платежи для Excel</button></div>
+    <div class="field"><label for="restore">Восстановить из файла копии</label><input id="restore" type="file" accept=".json,application/json"></div>
+    <p class="muted" style="font-size:13px;margin-top:8px">При восстановлении записи из файла добавляются или обновляются. Ничего не удаляется.</p>`});
+  FORM={type:'settings',rec,hotelName:st.hotelName,inTime:st.inTime,outTime:st.outTime,rooms:st.rooms.map(r=>Object.assign({},r))};
+}
+async function saveSettings(){
+  const F=FORM;const err=m=>{const x=$('#f-err');x.textContent=m;x.hidden=false};
+  const labels=F.rooms.map(r=>String(r.label).trim());
+  if(labels.some(l=>!l))return err('У каждого номера должно быть название.');
+  if(new Set(labels).size!==labels.length)return err('Названия номеров не должны повторяться.');
+  const data={hotelName:(F.hotelName||'').trim()||'Моя гостиница',inTime:F.inTime||'14:00',outTime:F.outTime||'12:00',rooms:F.rooms.map(r=>({id:r.id,label:String(r.label).trim(),price:num(r.price)}))};
+  const btn=$('#f-save');btn.disabled=true;
+  try{await dbSet('settings','main',data);closeSheet(F.rec);toast('Настройки сохранены')}catch(e){btn.disabled=false;err(errText(e))}
+}
+async function restoreFile(file){
+  let j;
+  try{j=JSON.parse(await file.text())}catch(e){toast('Файл не похож на копию данных',true);return}
+  if(!j||j.app!=='hotel-accounting'){toast('Это не файл копии этого приложения',true);return}
+  const parts=['stays','payments','events','roomState'];
+  const cnt=parts.reduce((a,k)=>a+Object.keys(j[k]||{}).length,0);
+  const ok=await ask({title:'Восстановить данные?',text:`В файле записей: ${cnt}. Они будут добавлены или обновлены. Существующие данные не удаляются.`,ok:'Восстановить'});
+  if(!ok)return;
+  try{
+    let n=0;
+    if(j.settings)await dbSet('settings','main',mergeSettings(j.settings));
+    for(const k of parts){const o=j[k]||{};for(const id of Object.keys(o)){await dbSet(k,id,o[id]);n++;if(n%20===0)await sleep(40)}}
+    toast('Восстановлено записей: '+n);
+  }catch(e){toast(errText(e),true)}
+}
+
+/* ================= events wiring ================= */
+const VIEWS={rooms:viewRooms,cal:viewCal,fin:viewFin,notes:viewNotes,hist:viewHist};
+const A={
+  tab:d=>{S.tab=d.t;S._keepScroll=false;render();window.scrollTo(0,0)},
+  room:d=>{openRoom(d.id)},
+  stay:d=>{openStay(d.id)},
+  close:(d,t)=>{closeSheet(SH.find(r=>r.el.contains(t)))},
+  settings:()=>openSettings(),
+  'new-in':d=>{openStayForm('in',{room:d.room})},
+  'new-book':d=>{openStayForm('book',{room:d.room})},
+  'new-book-date':d=>{openStayForm('book',{inDate:d.d,room:firstFreeRoom(d.d)})},
+  checkin:d=>doCheckIn(d.id),
+  checkout:d=>openCheckout(d.id),
+  'do-checkout':()=>doCheckout(),
+  'pay-from-checkout':d=>{const r=FORM&&FORM.rec;if(r)closeSheet(r);openPay(d.id)},
+  cancel:d=>cancelBooking(d.id),
+  void:d=>voidPayment(d.id),
+  clean:d=>markClean(d.id),
+  edit:d=>{const s=S.stays[d.id];if(s)openStayForm('edit',{stay:s})},
+  extend:d=>openExtend(d.id),
+  'ext-add':d=>{const s=S.stays[FORM.id];FORM.newOut=addDays(s.outDate,+d.n);syncExtend()},
+  'save-extend':()=>saveExtend(),
+  pay:d=>openPay(d.id),
+  'pay-all':()=>{const s=S.stays[FORM.id];const b=bal(s);FORM.amount=String(b);const el=$('#p-amount');if(el)el.value=b},
+  'save-pay':()=>savePay(),
+  'save-stay':()=>saveStay(),
+  retotal:()=>{FORM.totalManual=false;FORM.total=FORM.nights*(FORM.rate||0);syncStay()},
+  seg:(d,t)=>{
+    FORM.method=d.v;
+    t.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===t)));
+    const n=$('#f-methodNote')||$('#p-methodNote');if(n)n.hidden=d.v!=='other';
+  },
+  'cal-pick':d=>{S.calDate=d.d;S.calMonth=d.d.slice(0,7);S._keepScroll=true;render()},
+  'cal-track':(d,t,e)=>{const x=e.clientX-t.getBoundingClientRect().left;const i=Math.floor(x/42);const ds=addDays(d.d0,i);if(ds.slice(0,7)===S.calMonth){S.calDate=ds;S._keepScroll=true;render()}},
+  'cal-month':d=>{const p=S.calMonth.split('-').map(Number);const dd=new Date(p[0],p[1]-1+(+d.n),1);const m=dd.getFullYear()+'-'+pad(dd.getMonth()+1);S.calMonth=m;S.calDate=m===today0.slice(0,7)?ymd(new Date()):m+'-01';S._keepScroll=false;render()},
+  'cal-today':()=>{S.calDate=ymd(new Date());S.calMonth=S.calDate.slice(0,7);S._keepScroll=false;render()},
+  'fin-period':d=>{S.finPeriod=d.v;render()},
+  'fin-nav':d=>{const n=+d.n,a=S.finAnchor;if(S.finPeriod==='day')S.finAnchor=addDays(a,n);else if(S.finPeriod==='week')S.finAnchor=addDays(a,7*n);else{const p=a.split('-').map(Number);const x=new Date(p[0],p[1]-1+n,1);S.finAnchor=ymd(x)}render()},
+  'ev-new':()=>openEvent(null),
+  event:d=>openEvent(d.id),
+  'ev-seg':d=>{S.evSeg=d.v;render()},
+  'ev-toggle':d=>toggleEvent(d.id),
+  'save-event':()=>saveEvent(),
+  'h-seg':d=>{S.hseg=d.v;S.hlimit=60;render()},
+  'h-more':()=>{S.hlimit+=60;$('#h-list').innerHTML=histList()},
+  'h-clear':()=>{S.hq='';S.hd='';render()},
+  'h-guest':d=>{S.hseg='stays';S.hq=d.name;S.hlimit=60;render()},
+  'save-settings':()=>saveSettings(),
+  logout:()=>{try{firebase.auth().signOut().then(()=>location.reload(),()=>location.reload())}catch(e){location.reload()}},
+  backup:()=>saveFile('hotel-backup-'+ymd(new Date())+'.json',JSON.stringify(buildBackup(),null,1)),
+  'csv-pay':()=>{
+    const rows=[['Дата','Номер','Гость','Сумма','Способ','Комментарий','Статус']].concat(Object.values(S.payments).sort((a,b)=>a.at.localeCompare(b.at)).map(p=>[ymd(new Date(p.at))+' '+hm(new Date(p.at)),roomLabel(p.room),p.guest||'',p.amount,methodName(p),p.note||'',p.void?'отменён':'']));
+    saveFile('hotel-payments-'+ymd(new Date())+'.csv','﻿'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n'));
+  }
+};
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-act]');if(!t)return;
+  const f=A[t.dataset.act];if(f){e.preventDefault();f(t.dataset,t,e)}
+});
+function onInput(e){
+  const t=e.target;
+  if(t.dataset&&t.dataset.h){
+    if(t.dataset.h==='q')S.hq=t.value;else S.hd=t.value;S.hlimit=60;
+    const l=$('#h-list');if(l)l.innerHTML=histList();return;
+  }
+  if(t.dataset&&t.dataset.cal==='date'){if(t.value){S.calDate=t.value;S.calMonth=t.value.slice(0,7);S._keepScroll=false;render()}return}
+  if(t.id==='restore'){const f=t.files&&t.files[0];if(f)restoreFile(f);t.value='';return}
+  const f=t.dataset&&t.dataset.f;if(!f||!FORM)return;
+  const v=t.type==='checkbox'?t.checked:t.value;
+  if(FORM.type==='stay')stayField(f,v);
+  else if(FORM.type==='extend'){if(f==='newOut'&&v){FORM.newOut=v;syncExtend()}}
+  else if(FORM.type==='pay'){FORM[f]=v}
+  else if(FORM.type==='event'){FORM[f]=v}
+  else if(FORM.type==='checkout'){if(f==='recalc'){FORM.recalc=v;const s=S.stays[FORM.id];$('#co-total').textContent=money(v?FORM.at:s.total);const b=(v?FORM.at:s.total)-paid(s);const el=$('#co-bal');el.textContent=money(Math.abs(b));el.className=b>0?'neg':'pos'}}
+  else if(FORM.type==='settings'){
+    if(f==='rlabel')FORM.rooms[+t.dataset.i].label=v;
+    else if(f==='rprice')FORM.rooms[+t.dataset.i].price=num(v);
+    else FORM[f]=v;
+  }
+}
+document.addEventListener('input',onInput);
+document.addEventListener('change',onInput);
+document.addEventListener('focusout',()=>{setTimeout(()=>{if(viewDirty&&!(document.activeElement&&$('#view').contains(document.activeElement)&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)))render()},60)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){renderHeader();render()}});
+setInterval(()=>{renderHeader();if(!SH.length)render()},30000);
+
+/* ================= init ================= */
+const fastWrite=p=>{p.catch(()=>{});return Promise.race([p,new Promise(r=>setTimeout(r,2500))])};
+async function acquireLock(fdb,path,o){
+  const ref=fdb.doc(path);
+  return fdb.runTransaction(async tx=>{
+    const s=await tx.get(ref);const now=Date.now();
+    const d=s.exists?s.data():null;
+    if(d&&d.holder!==o.holder&&d.exp>now)return {acquired:false};
+    tx.set(ref,{holder:o.holder,exp:now+o.ttlMs});
+    return {acquired:true};
+  });
+}
+function wrapRef(r){return {id:r.id,set:d=>fastWrite(r.set(d)),update:d=>fastWrite(r.update(d))}}
+function makeDb(fdb){
+  return {
+    collection:n=>{const c=fdb.collection(n);return {
+      doc:id=>wrapRef(id?c.doc(id):c.doc()),
+      where:(a,b,v)=>c.where(a,b,v),
+      onSnapshot:(ok,bad)=>c.onSnapshot({includeMetadataChanges:true},ok,bad)
+    }},
+    doc:p=>{const r=fdb.doc(p);return {
+      onSnapshot:(ok,bad)=>r.onSnapshot({includeMetadataChanges:true},ok,bad),
+      acquire:o=>acquireLock(fdb,p,o)
+    }}
+  };
+}
+function makeDl(){
+  return {save:async({filename,data})=>{
+    const type=/\.json$/i.test(filename)?'application/json':'text/csv;charset=utf-8';
+    const blob=new Blob([data],{type});
+    try{
+      const file=new File([blob],filename,{type});
+      if(navigator.canShare&&navigator.canShare({files:[file]})){
+        try{await navigator.share({files:[file]});return}catch(e){if(e&&e.name==='AbortError')throw {code:'declined'}}
+      }
+    }catch(e){if(e&&e.code==='declined')throw e}
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;
+    document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
+  }};
+}
+function authErrText(e){
+  const c=e&&e.code;
+  if(c==='auth/invalid-credential'||c==='auth/wrong-password'||c==='auth/user-not-found'||c==='auth/invalid-email')return 'Неверная почта или пароль.';
+  if(c==='auth/too-many-requests')return 'Слишком много попыток. Подождите несколько минут и повторите.';
+  if(c==='auth/network-request-failed')return 'Нет интернета. Проверьте связь и повторите.';
+  if(c==='auth/user-disabled')return 'Этот вход отключён владельцем.';
+  return 'Не удалось войти. Повторите попытку.';
+}
+function startData(fdb){
+  db=makeDb(fdb);dl=makeDl();
+  const onErr=e=>{S.dbError=(e&&e.code)||'unavailable';renderHeader();renderBanner()};
+  ['stays','payments','events','roomState'].forEach(k=>{
+    try{db.collection(k).onSnapshot(s=>{S.dbError=null;applySnap(k,s)},onErr)}catch(e){onErr(e)}
+  });
+  try{db.doc('settings/main').onSnapshot(d=>{
+    S.dbError=null;
+    if(d.exists)S.settings=mergeSettings(d.data());
+    fresh.settings=!d.metadata.fromCache;pending.settings=d.metadata.hasPendingWrites;afterData();
+  },onErr)}catch(e){onErr(e)}
+  setTimeout(()=>{if(!allFresh()){S.slow=true;renderHeader();renderBanner()}},10000);
+}
+async function init(){
+  reindex();renderHeader();renderTabs();render();
+  const authBox=document.getElementById('auth');
+  if(!window.firebase||!firebase.initializeApp){S.noDb=true;renderHeader();renderBanner();return}
+  firebase.initializeApp(window.FIREBASE_CONFIG);
+  const fdb=firebase.firestore();
+  try{await fdb.enablePersistence({synchronizeTabs:true})}catch(e){}
+  const auth=firebase.auth();
+  let started=false;
+  document.getElementById('auth-form').addEventListener('submit',async ev=>{
+    ev.preventDefault();
+    const m=document.getElementById('a-mail').value.trim(),p=document.getElementById('a-pass').value;
+    const err=document.getElementById('a-err'),btn=document.getElementById('a-btn');
+    err.textContent='';
+    if(!m||!p){err.textContent='Введите почту и пароль.';return}
+    btn.disabled=true;btn.textContent='Входим…';
+    try{await auth.signInWithEmailAndPassword(m,p)}
+    catch(e){err.textContent=authErrText(e)}
+    btn.disabled=false;btn.textContent='Войти';
+  });
+  auth.onAuthStateChanged(u=>{
+    if(u){
+      window.__userEmail=u.email||'';
+      authBox.hidden=true;document.getElementById('a-pass').value='';
+      if(!started){started=true;startData(fdb)}
+    }else{
+      authBox.hidden=false;
+    }
+  });
+}
+init();
+})();
+</script>
+
+</body></html>
